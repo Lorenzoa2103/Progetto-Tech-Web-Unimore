@@ -18,9 +18,8 @@ from django.contrib import admin
 from django.urls import path, include
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', include('catalogo.urls')),
-    path('chat/', include('chat.urls')),
-    path('utenti/', include('utenti.urls')),
-    path('transizioni/', include('transizioni.urls')),
-    path('api/', include('api.urls')),
+    # path('', include('catalogo.urls')),
+    # path('chat/', include('chat.urls')),
+    # path('utenti/', include('utenti.urls')),
+    # path('transizioni/', include('transizioni.urls')),
 ]
