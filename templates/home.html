@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    <h1>
+        {% if user.is_authenticated %}
+            Benvenuto, {{ user.username }}
+        {% else %}
+            Benvenuto, ospite
+        {% endif %}
+    </h1>
+{% endblock %}
+
+{% block footer %}
+    {% include "footer.html" %}
+{% endblock %}

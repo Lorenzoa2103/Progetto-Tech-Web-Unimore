@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'crispy_forms',
+    'crispy_bootstrap4',
     'channels',
     'catalogo',
     'chat',
@@ -136,3 +137,7 @@ MAILERS = {
 
 
 CRISPY_TEMPLATE_PACK = 'bootstrap4'
+CRISPY_ALLOWED_TEMPLATE_PACKS = 'bootstrap4'
+
+LOGIN_REDIRECT_URL = 'utenti:profilo'
+LOGIN_URL = 'login'

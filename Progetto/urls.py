@@ -16,10 +16,15 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from .views import home
+
 urlpatterns = [
     path('admin/', admin.site.urls),
-    # path('', include('catalogo.urls')),
+    path('', home, name='home'),
+    path('home/', home, name='home'),
+    path('accounts/', include('django.contrib.auth.urls')), 
+    path('catalogo/', include('catalogo.urls')),
     # path('chat/', include('chat.urls')),
-    # path('utenti/', include('utenti.urls')),
+    path('utenti/', include('utenti.urls')),
     # path('transizioni/', include('transizioni.urls')),
 ]

@@ -1,0 +1,16 @@
+{% extends "basebs.html" %}
+
+{% block title %}Modifica Profilo{% endblock %}
+
+{% block content %}
+    <h1>Modifica Profilo</h1>
+    <form method="post" enctype="multipart/form-data"> 
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Salva</button>
+    </form>
+    <button><a href="{% url 'utenti:profilo' %}">Annulla</a></button>
+{% endblock %}
+{% block footer %}
+    {% include "footer.html" %}
+{% endblock %}
