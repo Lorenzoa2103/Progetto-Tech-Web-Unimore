@@ -1,26 +1,57 @@
-from urllib import response
-
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.db.models import Avg, Q
 from django.urls import reverse, reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.views.generic import ListView, DetailView
 from django.views.generic.edit import CreateView, UpdateView, DeleteView
-
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.decorators import login_required, user_passes_test
 
 from catalogo.forms import ArticoloForm, RicercaArticoliForm
 from catalogo.models import Articolo, immaginiArticolo
 
 
-
 class GroupRequiredMixin(UserPassesTestMixin):
-    group_required = 'Registrati'  # Nome del gruppo richiesto
+    group_required = 'Registrati'  # Nome del gruppo richiesto, Registrati è default (posso overridearlo nelle classi figlie)
 
     def test_func(self):
         return self.request.user.groups.filter(name=self.group_required).exists()
 
     def handle_no_permission(self):
         return redirect(f"{reverse('login')}?auth=notok")
+
+
+
+
+
+@login_required
+@user_passes_test(lambda u: u.groups.filter(name='Registrati').exists())
+def toggle_preferito(request, pk):
+    if request.method != 'POST':
+            return JsonResponse({'error': 'Metodo non consentito'}, status=405)
+    
+    articolo = get_object_or_404(Articolo, pk=pk)
+    if request.user.profilo in articolo.preferiti.all():
+        articolo.preferiti.remove(request.user.profilo)
+        is_preferito = False
+    else:
+        articolo.preferiti.add(request.user.profilo)
+        is_preferito = True
+    
+    return JsonResponse({'is_preferito': is_preferito, 'totale': articolo.preferiti.count()})
+
+
+class PreferitiListView(LoginRequiredMixin, GroupRequiredMixin, ListView):
+    template_name = 'catalogo/preferiti_list.html'
+    context_object_name = 'articoli'
+    def get_queryset(self):
+        # queryset per ottenere gli articoli preferiti dell'utente loggato, filtrando solo quelli disponibili e prefetchando le immagini associate
+        return self.request.user.profilo.preferiti.filter(stato_annuncio='Disponibile').prefetch_related('immagini_articolo')
+
+
+
+
 
 
 class ArticoloCreateView(LoginRequiredMixin, GroupRequiredMixin, CreateView):

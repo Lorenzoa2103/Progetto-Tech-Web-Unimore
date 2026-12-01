@@ -26,6 +26,7 @@
     <a href="{% url 'utenti:profilo_update' %}" class="btn btn-primary">Modifica Profilo</a>
     <p>pubblica un articolo:</p>
     <a href="{% url 'catalogo:articolo_create' %}" class="btn btn-success">Pubblica Articolo</a>
+    <a href="{% url 'catalogo:preferiti_list' %}" class="btn btn-outline-primary">Visualizza Preferiti</a>
 {% endblock %}
 {% block footer %}
     {% include "footer.html" %}

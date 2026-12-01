@@ -6,14 +6,29 @@
     {% for img in immagini  %}
         <img src="{{ img.immagine.url }}" alt="Immagine articolo" class="img-fluid mb-3" style="max-height: 400px; object-fit: cover;">
     {% endfor %}
-    <h1>{{ articolo.titolo }}   -   {{articolo.stato_annuncio}}</h1>
+    <h1>
+        {{ articolo.titolo }}   -   {{articolo.stato_annuncio}}
+
+        <!-- Pulsante per aggiungere/rimuovere dai preferiti -->
+        {% if user.is_authenticated and articolo.venditore.user != user %}
+            <button type="button" id="fav-btn" class="btn btn-link p-0 ml-2 align-baseline" style="text-decoration: none;" aria-label="Preferiti">
+                <svg id="fav-icon" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24"
+                     fill="{% if articolo in user.profilo.preferiti.all %}#dc3545{% else %}none{% endif %}"
+                     stroke="#dc3545" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+                <span id="fav-count" class="text-dark" style="font-size: 1rem;">({{ articolo.preferiti.count }})</span>
+            </button>
+        {% endif %}
+
+    </h1>
     <p class="font-weight-bold text-success mb-1">{{ articolo.prezzo }} €</p>
     <span class="badge badge-info mb-2">{{ articolo.stato_usura }}</span>
     <p>
         <h5>Descrizione</h5>
         {{ articolo.descrizione }}  
     </p>
-    <p class="text-muted small">di {{ articolo.venditore }} - 
+    <p class="text-muted small">di <a href="{% url 'utenti:vetrina' articolo.venditore.pk %}">{{ articolo.venditore }}</a> - 
         {% if media_venditore %}
             <span class="badge badge-secondary">{{ media_venditore }}</span>
         {% else %}Nessuna recensione
@@ -27,6 +42,27 @@
         <a href="{% url 'catalogo:articolo_delete' articolo.pk %}" class="btn btn-danger">Elimina</a>
     {% endif %}
     <a href="{% url 'catalogo:articolo_list' %}" class="btn btn-outline-secondary">Torna alla lista</a>
+
+
+    <!-- script per il toggle dei preferiti -->
+    <script>
+    const favBtn = document.getElementById('fav-btn');
+    if (favBtn) {
+        favBtn.addEventListener('click', function() {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '{% url "catalogo:toggle_preferito" articolo.pk %}', true);
+            xhr.setRequestHeader('X-CSRFToken', '{{ csrf_token }}');
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    const data = JSON.parse(xhr.responseText);
+                    document.getElementById('fav-icon').setAttribute('fill', data.is_preferito ? '#dc3545' : 'none');
+                    document.getElementById('fav-count').textContent = ' (' + data.totale + ')';
+                }
+            };
+            xhr.send();
+        });
+    }
+    </script>
 {% endblock %}
 {% block footer %}
     {% include "footer.html" %}

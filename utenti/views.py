@@ -1,6 +1,5 @@
-
 from django.shortcuts import  render
-
+from django.db.models import Avg, Count
 from django.contrib.auth import login, logout, get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group
@@ -18,6 +17,11 @@ CRUD METHODS (django.views.generic)
 """
 
 class RegisterView(CreateView):
+    """
+    View per la registrazione di un nuovo utente. Utilizza il form di registrazione personalizzato (RegistrazioneForm) e, 
+    una volta che l'utente è stato creato con successo, crea anche un profilo associato a quell'utente. 
+    Inoltre, aggiunge l'utente al gruppo "Registrati" e lo logga automaticamente.
+    """
     form_class = RegistrazioneForm
     template_name = 'registration/register.html'
     success_url = reverse_lazy('utenti:profilo')
@@ -31,10 +35,43 @@ class RegisterView(CreateView):
         return response
 
 
+class VetrinaUtenteView(DetailView):
+    """
+    View per visualizzare la vetrina di un utente. Utilizza il modello Profilo e il template 'utenti/vetrina.html'.
+    """
+    model = Profilo
+    template_name = 'utenti/vetrina.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['articoli_in_vendita'] = self.object.articoli.filter(stato_annuncio= 'Disponibile').prefetch_related('immagini_articolo')
+        stats = self.object.recensioni_destinatario.aggregate(media=Avg('voto'), totale=Count('id'))
+        context['media_voti'] = stats['media'] if stats['media'] is not None else 0
+        context['totale_recensioni'] = stats['totale']
+        if self.request.user.is_authenticated:
+            context['recensioni'] = self.object.recensioni_destinatario.select_related('autore__user')
+        return context
+
 
 class ProfiloDetailView(LoginRequiredMixin, DetailView):
+    """
+    View per visualizzare i dettagli del profilo dell'utente loggato. Utilizza il modello Profilo e il template 'utenti/profilo.html'.
+    Il metodo get_object è sovrascritto per restituire il profilo dell'utente loggato, evitando così la necessità di passare un pk nell'URL.
+    """
     model = Profilo
     template_name = 'utenti/profilo.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['articoli_in_vendita'] = self.object.articoli.filter(stato_annuncio= 'Disponibile').prefetch_related('immagini_articolo')
+        context['acquisti'] = self.object.transazioni.all()
+        context['vendite'] = self.object.transazioni_venditore.all()
+
+        stats = self.object.recensioni_destinatario.aggregate(media=Avg('voto'), totale=Count('id'))
+        context['media_voti'] = stats['media'] if stats['media'] is not None else 0
+        context['totale_recensioni'] = stats['totale']
+        context['recensioni'] = self.object.recensioni_destinatario.select_related('autore__user')
+        return context
 
     def get_object(self):
         return self.request.user.profilo

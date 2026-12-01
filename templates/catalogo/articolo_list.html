@@ -40,7 +40,7 @@
                         <p class="card-text text-muted small">{{ articolo.descrizione|truncatewords:15 }}</p>
                     </div>
                     <div class="card-footer bg-white d-flex justify-content-between align-items-center">
-                        <small class="text-muted">di {{ articolo.venditore }}</small>
+                        <small class="text-muted">di <a href="{% url 'utenti:vetrina' articolo.venditore.pk %}">{{ articolo.venditore }}</a></small>
                     </div>
                 </div>
             </div>
