@@ -1,16 +1,24 @@
 {% load static %}
 {% comment %}Footer della biblioteca: Contiene Registrati Login Admin Login{% endcomment %}
 <footer>
-    <p> <a href="{% url 'home' %}">home</a> </p>
+    <p> <a href="{% url 'home' %}">home</a>  |
+    {% if user.is_authenticated %}
+        <a href="{% url 'utenti:profilo' %}"> Profilo</a> 
+    {% endif %}
+    </p>
     <p>
-        <a href="{% url 'utenti:register' %}">Registrati</a> |
-        <a href="{% url 'login' %}">Login</a> |
-        <a href="{% url 'admin:login' %}">Admin Login</a> |
         {% if user.is_authenticated %}
             <form method="post" action="{% url 'utenti:logout' %}" style="display: inline;">
                 {% csrf_token %}
                 <button type="submit">Logout</button>
             </form>
         {% endif %}
+        | <a href="{% url 'admin:login' %}">Admin Login</a> |
+        {% if not user.is_authenticated %}
+            <a href="{% url 'utenti:register' %}">Registrati</a> |
+        <a href="{% url 'login' %}">Login</a> |
+        {% endif %}
+        
     </p>
+    
 </footer>

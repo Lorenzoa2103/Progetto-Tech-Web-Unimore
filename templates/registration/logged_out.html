@@ -3,6 +3,6 @@
 <h1>Grazie per aver usato il nostro servizio</h1>
 {% endblock head %}
 {% block footer %}
-    {% include "footer.html" %}
-    
+    <form method="get_digital" action="{% url 'home' %}">
+        <button type="submit" class="btn btn-primary">Torna alla home</button>
 {% endblock %}

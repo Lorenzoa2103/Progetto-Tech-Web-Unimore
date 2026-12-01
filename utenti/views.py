@@ -1,13 +1,21 @@
+
 from django.shortcuts import  render
 
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, DetailView, UpdateView
+from django.views.generic import CreateView, DeleteView, DetailView, UpdateView
 from .forms import ProfiloForm, RegistrazioneForm
 from .models import Profilo
-
+"""
+CRUD METHODS (django.views.generic)
+- CreateView: per creare un nuovo oggetto                       (C)
+- ListView: per visualizzare una lista di oggetti               (R) 
+- DetailView: per visualizzare i dettagli di un singolo oggetto (R)
+- UpdateView: per aggiornare i dettagli di un singolo oggetto   (U)
+- DeleteView: per eliminare un singolo oggetto                  (D)
+"""
 
 class RegisterView(CreateView):
     form_class = RegistrazioneForm
@@ -43,6 +51,14 @@ class ProfiloUpdateView(LoginRequiredMixin, UpdateView):
     def get_object(self):
         return self.request.user.profilo
 
+
+
+class ProfiloDeleteView(LoginRequiredMixin, DeleteView):
+    model = get_user_model() # funzione che espone auth.User, il modello utente di Django
+    success_url = reverse_lazy('utenti:logout')  # Redirige alla home page dopo la cancellazione
+    def get_object(self):
+        return self.request.user
+    
 
 
 def user_logout(request):

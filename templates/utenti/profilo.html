@@ -1,5 +1,5 @@
 {%extends "basebs.html" %}
-{% load static %}
+{% load static %} %carica le risorse statiche%
 {% load crispy_forms_tags %}
 
 
@@ -29,4 +29,8 @@
 {% endblock %}
 {% block footer %}
     {% include "footer.html" %}
+    <form method="post" action="{% url 'utenti:profilo_delete' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Elimina Profilo</button>
+    </form>
 {% endblock %}
