@@ -1,0 +1,54 @@
+{% extends "basebs.html" %}
+{% load crispy_forms_tags %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    <h1>Lista Articoli</h1>
+    
+    <!-- Bottone per mostrare/nascondere i filtri e la ricerca -->
+    <button class="btn btn-outline-primary mb-3" type="button" data-toggle="collapse" data-target="#filtriCollapse">
+        Filtri e Ricerca
+    </button>
+
+    <div class="collapse mb-4" id="filtriCollapse">
+        <div class="card card-body">
+            <form method="get">
+                {{ form|crispy }}
+                <button type="submit" class="btn btn-primary">Applica filtri</button>
+                <a href="{% url 'catalogo:articolo_list' %}" class="btn btn-outline-secondary">Reset</a>
+            </form>
+        </div>
+    </div>
+
+
+
+
+    <!-- SEZIONE ARTICOLI -->
+    <div class="row">
+        {% for articolo in articoli %}
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 shadow-sm">
+                    {% if articolo.immagini_articolo.first %}
+                        <img src="{{ articolo.immagini_articolo.first.immagine.url }}"
+                            class="card-img-top" alt="{{ articolo.titolo }}"
+                            style="height: 220px; object-fit: cover;">
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title"><a href="{% url 'catalogo:articolo_detail' articolo.pk %}">{{ articolo.titolo }}</a></h5>
+                        <p class="font-weight-bold text-success mb-1">{{ articolo.prezzo }} €</p>
+                        <span class="badge badge-info mb-2">{{ articolo.stato_usura }}</span>
+                        <p class="card-text text-muted small">{{ articolo.descrizione|truncatewords:15 }}</p>
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+                        <small class="text-muted">di {{ articolo.venditore }}</small>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <p class="col-12">Nessun articolo disponibile.</p>
+        {% endfor %}
+    </div>
+{% endblock %}
+{% block footer %}
+    {% include "footer.html" %}
+{% endblock %}

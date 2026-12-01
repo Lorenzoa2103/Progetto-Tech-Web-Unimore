@@ -10,6 +10,9 @@
             Benvenuto, ospite
         {% endif %}
     </h1>
+    <h2>Accedi alla lista degli articoli:
+        <a href="{% url 'catalogo:articolo_list' %}">Lista Articoli</a>
+    </h2>
 {% endblock %}
 
 {% block footer %}

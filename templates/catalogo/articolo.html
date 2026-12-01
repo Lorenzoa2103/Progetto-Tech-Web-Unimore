@@ -1,0 +1,33 @@
+{% extends "basebs.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    {% for img in immagini  %}
+        <img src="{{ img.immagine.url }}" alt="Immagine articolo" class="img-fluid mb-3" style="max-height: 400px; object-fit: cover;">
+    {% endfor %}
+    <h1>{{ articolo.titolo }}   -   {{articolo.stato_annuncio}}</h1>
+    <p class="font-weight-bold text-success mb-1">{{ articolo.prezzo }} €</p>
+    <span class="badge badge-info mb-2">{{ articolo.stato_usura }}</span>
+    <p>
+        <h5>Descrizione</h5>
+        {{ articolo.descrizione }}  
+    </p>
+    <p class="text-muted small">di {{ articolo.venditore }} - 
+        {% if media_venditore %}
+            <span class="badge badge-secondary">{{ media_venditore }}</span>
+        {% else %}Nessuna recensione
+        {% endif %}
+    </p>
+    <p>Categoria: {{ articolo.categoria }}</p>
+    <p>Marca: {{ articolo.marca }}</p>
+    <p>Taglia: {{ articolo.taglia }}</p>
+    {% if user.is_authenticated and articolo.venditore.user == user %}
+        <a href="{% url 'catalogo:articolo_update' articolo.pk %}" class="btn btn-primary">Modifica</a>
+        <a href="{% url 'catalogo:articolo_delete' articolo.pk %}" class="btn btn-danger">Elimina</a>
+    {% endif %}
+    <a href="{% url 'catalogo:articolo_list' %}" class="btn btn-outline-secondary">Torna alla lista</a>
+{% endblock %}
+{% block footer %}
+    {% include "footer.html" %}
+{% endblock %}
