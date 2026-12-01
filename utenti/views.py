@@ -1,7 +1,7 @@
-from django.shortcuts import render
+from django.shortcuts import  render
 
-from django.contrib.auth import login
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth import login, logout
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, UpdateView
@@ -45,3 +45,6 @@ class ProfiloUpdateView(LoginRequiredMixin, UpdateView):
 
 
 
+def user_logout(request):
+    logout(request)
+    return render(request, 'registration/logged_out.html')  # Redirige a una pagina di logout o alla home page
