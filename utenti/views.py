@@ -75,6 +75,7 @@ class ProfiloDetailView(LoginRequiredMixin, DetailView):
         context['transazioni_recensite'] = set(
             self.object.recensioni_autore.values_list('transazione_id', flat=True)
         )
+        context['is_staff_group'] = self.request.user.groups.filter(name='Staff').exists()
         return context
 
     def get_object(self):

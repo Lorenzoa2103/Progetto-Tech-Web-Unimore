@@ -4,6 +4,12 @@
     <p> <a href="{% url 'home' %}" style="display: inline-block; padding: 0.4em 0.8em; background-color: #007bff; color: #fff; text-decoration: none; border-radius: 4px;">home</a>  |
     {% if user.is_authenticated %}
         <a href="{% url 'utenti:profilo' %}" style="display: inline-block; padding: 0.4em 0.8em; background-color: #007bff; color: #fff; text-decoration: none; border-radius: 4px;"> Profilo</a> 
+        <!-- Controllo se l'utente è nel gruppo Staff , quindi mostro il link alla dashboard -->
+        {% for g in user.groups.all %} 
+            {% if g.name == 'Staff' %}
+                | <a href="{% url 'transizioni:staff_dashboard' %}" style="display: inline-block; padding: 0.4em 0.8em; background-color: #007bff; color: #fff; text-decoration: none; border-radius: 4px;">Staff Dashboard</a>
+            {% endif %}
+        {% endfor %}
     {% endif %}
     </p>
     <p>

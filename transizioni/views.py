@@ -1,10 +1,11 @@
 from datetime import timedelta
+from multiprocessing import context
 
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.urls import reverse_lazy
 from django.utils import timezone
-from django.views.generic import CreateView
+from django.views.generic import CreateView, ListView
 from django.contrib.auth.mixins import LoginRequiredMixin
 
 from catalogo.models import Articolo
@@ -184,4 +185,60 @@ class RichiestaResoCreateView(LoginRequiredMixin, GroupRequiredMixin, CreateView
         else: raise RuntimeError("RunTimeError: non è possibile richiedere il reso in questo momento.")
 
         return super().form_valid(form)
-   
+
+
+
+class StaffTransazioniListView(LoginRequiredMixin, GroupRequiredMixin, ListView):
+    group_required = 'Staff'
+    model = Transazione
+    template_name = 'transizioni/staff_dashboard.html'
+    context_object_name = 'transazioni'
+
+    def get_queryset(self):
+        return Transazione.objects.select_related('articolo', 'acquirente__user', 'venditore__user', 'pacco').order_by('-data_ora_transazione')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['richieste_reso'] = RichiestaReso.objects.select_related('transazione__articolo', 'pacco').order_by('-data_richiesta_reso')
+        return context
+
+
+
+@login_required
+@user_passes_test(lambda u: u.groups.filter(name='Staff').exists())
+def staff_aggiorna_stato(request, transazione_pk):
+    transazione = get_object_or_404(Transazione, pk=transazione_pk)
+
+    if request.method == 'POST':
+        nuovo_stato = request.POST.get('stato')
+        if nuovo_stato in ['approvato', 'spedito', 'ricevuto', 'annullato', 'reso']:
+            transazione.stato = nuovo_stato
+            if nuovo_stato == 'reso' or nuovo_stato == 'annullato':
+                transazione.articolo.stato_annuncio = 'Disponibile'
+                transazione.articolo.save()
+            transazione.save()
+            return redirect('transizioni:staff_dashboard')
+        else:
+            raise ValueError("Valore di stato non valido. Deve essere 'reso_approvato' o 'reso_rifiutato'.")
+    else:
+        raise ValueError("Metodo non consentito. Utilizzare POST per aggiornare lo stato della transazione.")
+
+
+@login_required
+@user_passes_test(lambda u: u.groups.filter(name='Staff').exists())
+def staff_gestisci_reso(request, reso_pk):
+    reso = get_object_or_404(RichiestaReso, pk=reso_pk)
+
+    if request.method == 'POST':
+        decisione = request.POST.get('valutazione_staff')
+        if decisione not in ('approvata', 'rifiutata'):
+            raise RuntimeError("Runtimerror: decisione staff invalida")
+        reso.valutazione_staff = decisione
+        reso.save()
+
+        if decisione == 'approvata':
+            articolo = reso.transazione.articolo  #fetch dell articolo associato alla transazione del reso
+            articolo.stato_annuncio = 'Disponibile'
+            articolo.save()
+            reso.transazione.delete() #rimuove la transazione dal db
+        return redirect('transizioni:staff_dashboard')
