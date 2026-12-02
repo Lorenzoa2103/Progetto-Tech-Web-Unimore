@@ -52,8 +52,12 @@
         {% endif %}
     </p>
     <p>Categoria: {{ articolo.categoria }}</p>
-    <p>Marca: {{ articolo.marca }}</p>
-    <p>Taglia: {{ articolo.taglia }}</p>
+    {% if articolo.marca %}
+        <p>Marca: {{ articolo.marca }}</p>
+    {% endif %}
+    {% if articolo.taglia %}
+        <p>Taglia: {{ articolo.taglia }}</p>
+    {% endif %}
     <p>
         <!-- Form per l'invio dell'offerta -->
         {% if user.is_authenticated and articolo.venditore.user != user and articolo.stato_annuncio == 'Disponibile' %}

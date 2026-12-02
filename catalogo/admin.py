@@ -1,6 +1,6 @@
 from django.contrib import admin
-from .models import categoria, Articolo, immaginiArticolo
+from .models import Categoria, Articolo, immaginiArticolo
 
-admin.site.register(categoria)
+admin.site.register(Categoria)
 admin.site.register(Articolo)
 admin.site.register(immaginiArticolo)

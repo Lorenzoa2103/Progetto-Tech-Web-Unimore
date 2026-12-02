@@ -67,8 +67,13 @@
                 if (count >= MAX_IMG) addBtn.style.display = 'none';
             };
             input.click();
-        });
+        });    
     </script>
+
+
+
+    <!-- Script per ascoltare il change su #id_categoria e nasconde marca e  taglia (generato dal crispy form) -->
+    {% include "catalogo/campi_categoria_js.html" %}
 
 {% endblock %}
 

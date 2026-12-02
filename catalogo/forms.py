@@ -1,5 +1,5 @@
 from django import forms
-from .models import Articolo, categoria
+from .models import Articolo, Categoria
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Submit
 """
@@ -20,7 +20,7 @@ class RicercaArticoliForm(forms.Form):
     q = forms.CharField(label='Cerca', max_length=100, required=False)
 
     #carica le categorie già presenti nel DB.
-    categoria = forms.ModelChoiceField(queryset=categoria.objects.all(), label='Categoria', required=False, empty_label='Tutte le categorie')
+    categoria = forms.ModelChoiceField(queryset=Categoria.objects.all(), label='Categoria', required=False, empty_label='Tutte le categorie')
 
     #carica le marche e taglie già presenti nel DB
     marca = forms.CharField(label='Marca', required=False)

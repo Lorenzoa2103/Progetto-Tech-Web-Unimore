@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 
 from catalogo.forms import ArticoloForm, RicercaArticoliForm
-from catalogo.models import Articolo, immaginiArticolo
+from catalogo.models import Articolo, immaginiArticolo, Categoria
 from transizioni.models import Offerta
 from chat.consumers import invia_notifica
 
@@ -25,7 +25,14 @@ class GroupRequiredMixin(UserPassesTestMixin):
         return redirect(f"{reverse('login')}?auth=notok")
 
 
-
+def get_categorie_config():
+    """
+    Funzione per ottenere la configurazione delle categorie, indicando se hanno marca e taglia.
+    """
+    return {
+        str(c.pk): {'ha_marca': c.ha_marca, 'ha_taglia': c.ha_taglia}
+        for c in Categoria.objects.all()
+    }
 
 
 @login_required
@@ -86,6 +93,11 @@ class ArticoloCreateView(LoginRequiredMixin, GroupRequiredMixin, CreateView):
             immaginiArticolo.objects.create(articolo=self.object, immagine=img)
         return response
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['categorie_config'] = get_categorie_config()
+        return context
+
 
 class ArticoloDetailView(DetailView):
     model= Articolo
@@ -134,6 +146,11 @@ class ArticoloUpdateView(LoginRequiredMixin, GroupRequiredMixin, UpdateView):
     def get_success_url(self):
         return reverse('catalogo:articolo_detail', kwargs={'pk': self.object.pk})
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['categorie_config'] = get_categorie_config()
+        return context
+
 
 class ArticoloDeleteView(LoginRequiredMixin, GroupRequiredMixin, DeleteView):
     model = Articolo
@@ -173,7 +190,7 @@ class ArticoloListView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['form'] = RicercaArticoliForm(self.request.GET or None)
-
+        context['categorie_config'] = get_categorie_config()
         # se l'utente è autenticato e ha un profilo, creo una mappa delle offerte accettate per gli articoli visualizzati e 
         # aggiungo il prezzo scontato al contesto
         if self.request.user.is_authenticated and hasattr(self.request.user, 'profilo'):
@@ -185,7 +202,8 @@ class ArticoloListView(ListView):
             )
             for art in context['object_list']:
                 art.prezzo_scontato = offerte_map.get(art.pk)
-                return context
+            
+            return context
 
     def get_queryset(self):
 

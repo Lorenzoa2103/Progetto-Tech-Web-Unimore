@@ -5,7 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.test.utils import override_settings
 
-from catalogo.models import Articolo, categoria, immaginiArticolo
+from catalogo.models import Articolo, Categoria, immaginiArticolo
 from utenti.models import Profilo
 
 
@@ -20,7 +20,7 @@ class ArticleImageDeletionTests(TestCase):
     def make_article(self):
         user = User.objects.create_user(username='seller', password='test')
         profile = Profilo.objects.create(user=user)
-        category = categoria.objects.create(nome='Test')
+        category = Categoria.objects.create(nome='Test')
         return Articolo.objects.create(
             venditore=profile,
             categoria=category,

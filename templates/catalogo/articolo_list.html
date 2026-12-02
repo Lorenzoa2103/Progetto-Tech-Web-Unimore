@@ -101,6 +101,10 @@
         }
         
     </script>
+    {% if categorie_config %}
+        <!-- Script per aggiornare i campi in base alla categoria selezionata -->
+        {% include "catalogo/campi_categoria_js.html" %}
+    {% endif %}
 {% endblock %}
 {% block footer %}
     {% include "footer.html" %}

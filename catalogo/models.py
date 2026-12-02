@@ -1,8 +1,9 @@
 from django.db import models
 
-class categoria(models.Model):
+class Categoria(models.Model):
     nome = models.CharField(max_length=100)
-
+    ha_marca = models.BooleanField(default=True)
+    ha_taglia = models.BooleanField(default=True)
     def __str__(self):
         return self.nome
     class Meta:
@@ -20,8 +21,8 @@ class Articolo(models.Model):
 
     titolo = models.CharField(max_length=200)
     descrizione = models.TextField(max_length=1000)
-    marca = models.CharField(max_length=100)
-    taglia = models.CharField(max_length=50)
+    marca = models.CharField(max_length=20, blank=True, default='')
+    taglia = models.CharField(max_length=5, blank=True, default='')
     STATO_USURA_CHOICES = [
         ('Nuovo', 'Nuovo'),
         ('Come nuovo', 'Come nuovo'),
