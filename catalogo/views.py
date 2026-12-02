@@ -79,7 +79,7 @@ class ArticoloCreateView(LoginRequiredMixin, GroupRequiredMixin, CreateView):
     model = Articolo
     form_class = ArticoloForm
     template_name = 'catalogo/articolo_create.html'
-    success_url = reverse_lazy('catalogo:articolo_list')  
+    success_url = reverse_lazy('catalogo:articoli_utente')  
 
     def form_valid(self, form):
         immagini = self.request.FILES.getlist('immagini')
@@ -155,7 +155,7 @@ class ArticoloUpdateView(LoginRequiredMixin, GroupRequiredMixin, UpdateView):
 class ArticoloDeleteView(LoginRequiredMixin, GroupRequiredMixin, DeleteView):
     model = Articolo
     template_name = 'catalogo/articolo_delete_confirm.html'
-    success_url = reverse_lazy('catalogo:articolo_list')
+    success_url = reverse_lazy('catalogo:articoli_utente')  
 
     def get_queryset(self):
         return Articolo.objects.filter(venditore=self.request.user.profilo)
