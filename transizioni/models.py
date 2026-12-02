@@ -10,7 +10,8 @@ class Offerta(models.Model):
         ('in_attesa', 'In attesa'),
         ('accettata', 'Accettata'),
         ('rifiutata', 'Rifiutata'),
-        ('controfferta', 'Controfferta')
+        ('controfferta', 'Controfferta'),
+        ('annullata', 'Annullata')
     ], default='in_attesa')
     data_ora_offerta = models.DateTimeField(auto_now_add=True)
 

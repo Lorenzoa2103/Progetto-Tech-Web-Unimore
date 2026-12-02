@@ -8,25 +8,110 @@
 {% endblock %}
 
 {% block content %}
-    {% if "notok" in request.GET.auth %}
-        <div class="alert alert-danger" role="alert">
-            Si è arrivati qui in quanto non si dispone dei permessi necessari per il servizio scelto
-        </div>
-    {% endif %}
-    {% if object.foto_profilo %}
-        <img src="{{ object.foto_profilo.url }}" alt="Foto Profilo" class="img-thumbnail" style="max-width: 200px; max-height: 200px;">
-    {% else %}
-        <p>Nessuna foto di profilo disponibile.</p>
-    {% endif %}
-    <p>{{ user.username }}</p>
-    <p>Bio: {{ object.bio }}</p>
     
+    <div class="d-flex align-items-center mb-1" >
+        <!-- Informazioni del profilo utente + bottoni modifica profilo - pubblica articolo - visualizza preferiti -->
+        <div>
+            {% if "notok" in request.GET.auth %}
+                <div class="alert alert-danger" role="alert">
+                    Si è arrivati qui in quanto non si dispone dei permessi necessari per il servizio scelto
+                </div>
+            {% endif %}
+            {% if object.foto_profilo %}
+                <img src="{{ object.foto_profilo.url }}" alt="Foto Profilo" class="img-thumbnail" style="max-width: 200px; max-height: 200px;">
+            {% else %}
+                <p>Nessuna foto di profilo disponibile.</p>
+            {% endif %}
+            <p>{{ user.username }}</p>
+            <p>Bio: {{ object.bio }}</p>
+            
 
-    <p>modifica il tuo profilo:</p>
-    <a href="{% url 'utenti:profilo_update' %}" class="btn btn-primary">Modifica Profilo</a>
-    <p>pubblica un articolo:</p>
-    <a href="{% url 'catalogo:articolo_create' %}" class="btn btn-success">Pubblica Articolo</a>
-    <a href="{% url 'catalogo:preferiti_list' %}" class="btn btn-outline-primary">Visualizza Preferiti</a>
+            <p>modifica il tuo profilo:</p>
+            <a href="{% url 'utenti:profilo_update' %}" class="btn btn-primary">Modifica Profilo</a>
+            <p>pubblica un articolo:</p>
+            <a href="{% url 'catalogo:articolo_create' %}" class="btn btn-success">Pubblica Articolo</a>
+            
+            <p>
+                <a href="{% url 'catalogo:preferiti_list' %}" class="btn btn-outline-primary">Visualizza Preferiti</a>
+                <a href="{% url 'catalogo:articoli_utente' %}" class="btn btn-outline-secondary">Visualizza i miei articoli</a>
+            </p>
+        </div>
+
+        <!-- Lista vendite-->
+        <div>
+            <h3>Vendite</h3>
+            <ul>
+                {% for transazione in vendite %}
+                    <li>
+                        <a href="{% url 'catalogo:articolo_detail' transazione.articolo.pk %}">{{ transazione.articolo.titolo }}</a> - {{ transazione.stato }}
+                        {% if transazione.stato == 'approvato'%}
+                            <form id="form-{{ transazione.pk }}" method="post" action="{% url 'transizioni:conferma_spedizione' transazione.pk %}" class="mt-1">
+                                {% csrf_token %}
+                                <input type="text" name="codice_tracciamento" placeholder="Codice tracking" required>
+                                <input type="number" step="0.01" min="0.01" name="peso" placeholder="Peso (kg)" required>
+                                <button type="submit" class="btn btn-sm btn-warning">Conferma spedizione</button>
+                            </form>
+                        {% endif %}
+                        {% if transazione.stato == 'ricevuto' and transazione.pk not in transazioni_recensite %}
+                            <a href="{% url 'transizioni:recensione_create' transazione.pk %}" class="btn btn-sm btn-info">Lascia una recensione</a>
+                        {% endif %}
+                    </li>
+                {% empty %}
+                    <li>Nessuna vendita effettuata.</li>
+                {% endfor %}
+            </ul>
+        </div>
+        <!-- Lista acquisti-->
+        <div>
+            <h3>Acquisti</h3>
+            <ul>
+                {% for transazione in acquisti %} 
+
+                    <!-- DA RIMUOVERE IL BOTTONE CONFERMA RICEZIONE E SOSTUTUIRLO CON CONFERMA AUTOMATICA QUANDO L'ORDINE ARRIVA (CON TIMER)-->       
+                    <li>
+                        <a href="{% url 'catalogo:articolo_detail' transazione.articolo.pk %}">{{ transazione.articolo.titolo }}</a> - {{ transazione.stato }}
+                        {% if transazione.stato == 'spedito' %}
+                            <form method="post" action="{% url 'transizioni:conferma_ricezione' transazione.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-success">Conferma ricezione</button>
+                            </form>
+                        {% endif %}       
+                        {% if transazione.stato == 'ricevuto' %}
+                            {% if transazione.pk not in transazioni_recensite %}
+                            <a href="{% url 'transizioni:recensione_create' transazione.pk %}" class="btn btn-sm btn-info">Lascia una recensione</a>
+                            {% endif %}
+                            {% if not transazione.richieste_reso.exists %}
+                            <a href="{% url 'transizioni:reso_create' transazione.pk %}" class="btn btn-sm btn-danger">Richiedi il reso</a>
+                            {% endif %}
+                            
+                        {% endif %}
+                    </li>
+                {% empty %}
+                    <li>Nessun acquisto effettuato.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <!-- container recensioni-->
+    <div>
+        <h5>Recensioni:</h5>
+        <p>totale recensioni: {{ totale_recensioni }}  |  media recensioni: {{ media_voti|floatformat:1 }} / 5</p>
+        {% if user.is_authenticated %}
+            <ul>
+                {% for r in recensioni %}
+                    <li>
+                        <strong>{{ r.autore }}</strong> — Voto: <strong>{{ r.voto }}/5</strong>
+                        <small class="text-muted">({{ r.data_ora_recensione|date:"d/m/Y H:i" }})</small>
+                        {% if r.commento %}<p class="mb-1">"{{ r.commento }}"</p>{% endif %}
+                    </li>
+                {% empty %}
+                    <li>Nessuna recensione disponibile.</li>
+            {% endfor %}
+            </ul>
+        {% else %} 
+            <p>Devi effettuare il login per vedere le recensioni.</p>
+        {% endif %}
+    </div>
 {% endblock %}
 {% block footer %}
     {% include "footer.html" %}

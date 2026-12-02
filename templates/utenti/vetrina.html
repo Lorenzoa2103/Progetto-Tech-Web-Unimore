@@ -24,15 +24,19 @@
     
     
     <h5>Recensioni:</h5>
-    <p>totale recensioni: {{ totale_recensioni }}  |  media recensioni: {{ media_voti }}</p>
+    <p>totale recensioni: {{ totale_recensioni }}  |  media recensioni: {{ media_voti|floatformat:1 }} / 5</p>
     {% if user.is_authenticated %}
-    <ul>
-        {% for recensione in recensioni %}
-            <li>{{ recensione }}</li>
-        {% empty %}
-            <li>Nessuna recensione disponibile.</li>
+        <ul>
+            {% for r in recensioni %}
+                <li>
+                    <strong>{{ r.autore }}</strong> — Voto: <strong>{{ r.voto }}/5</strong>
+                    <small class="text-muted">({{ r.data_ora_recensione|date:"d/m/Y H:i" }})</small>
+                    {% if r.commento %}<p class="mb-1">"{{ r.commento }}"</p>{% endif %}
+                </li>
+            {% empty %}
+                <li>Nessuna recensione disponibile.</li>
         {% endfor %}
-    </ul>
+        </ul>
     {% else %} 
         <p>Devi effettuare il login per vedere le recensioni.</p>
     {% endif %}

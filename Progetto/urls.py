@@ -26,5 +26,5 @@ urlpatterns = [
     path('catalogo/', include('catalogo.urls')),
     # path('chat/', include('chat.urls')),
     path('utenti/', include('utenti.urls')),
-    # path('transizioni/', include('transizioni.urls')),
+    path('transizioni/', include('transizioni.urls')),
 ]

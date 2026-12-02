@@ -51,6 +51,16 @@ class PreferitiListView(LoginRequiredMixin, GroupRequiredMixin, ListView):
 
 
 
+def autocomplete_articoli(request):
+    q = request.GET.get('q', '').strip()
+    if len(q) < 2: #se digitate meno di 2 caratteri, non faccio la query
+        return JsonResponse({'risultati': []})
+    articoli = Articolo.objects.filter(stato_annuncio='Disponibile').filter(
+        Q(titolo__icontains=q) | Q(marca__icontains=q))[:5]  # limito a 5 risultati
+    return JsonResponse({'risultati': [{'id': a.pk, 'titolo': a.titolo, 'prezzo': str(a.prezzo), 
+                                        'url': reverse('catalogo:articolo_detail', kwargs={'pk': a.pk})} for a in articoli]})
+
+
 
 
 
@@ -113,6 +123,23 @@ class ArticoloDeleteView(LoginRequiredMixin, GroupRequiredMixin, DeleteView):
 
     def get_queryset(self):
         return Articolo.objects.filter(venditore=self.request.user.profilo)
+
+
+
+class ArticoloListUtenteView(LoginRequiredMixin, GroupRequiredMixin, ListView):
+    model = Articolo
+    template_name = 'catalogo/articolo_list.html'
+    context_object_name = 'articoli'
+
+    def get_queryset(self):
+        return Articolo.objects.filter(venditore=self.request.user.profilo).prefetch_related('immagini_articolo')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['solo_miei'] = True
+        return context
+
+
 
 class ArticoloListView(ListView):
     model = Articolo

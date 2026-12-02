@@ -1,5 +1,5 @@
 {% extends "basebs.html" %}
-
+{% load crispy_forms_tags %}
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
@@ -7,7 +7,8 @@
         <img src="{{ img.immagine.url }}" alt="Immagine articolo" class="img-fluid mb-3" style="max-height: 400px; object-fit: cover;">
     {% endfor %}
     <h1>
-        {{ articolo.titolo }}   -   {{articolo.stato_annuncio}}
+        {{ articolo.titolo }} {% if articolo.stato_annuncio != 'Disponibile' %} ( {{ articolo.stato_annuncio }} ){% endif %}
+        
 
         <!-- Pulsante per aggiungere/rimuovere dai preferiti -->
         {% if user.is_authenticated and articolo.venditore.user != user %}
@@ -22,8 +23,19 @@
         {% endif %}
 
     </h1>
-    <p class="font-weight-bold text-success mb-1">{{ articolo.prezzo }} €</p>
+    
+    <div class="d-flex align-items-center mb-1">
+        <span class="font-weight-bold text-success h4">{{ articolo.prezzo }} €</span>
+        {% if user.is_authenticated and articolo.venditore.user != user and articolo.stato_annuncio == 'Disponibile' %}
+        <form id="acquista-form" class="mb-0 ml-5" method="post" action="{% url 'transizioni:acquista_articolo' articolo.pk %}" align="right">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Acquista ora</button>
+        </form>
+        {% endif %}
+    </div>
     <span class="badge badge-info mb-2">{{ articolo.stato_usura }}</span>
+    
+    
     <p>
         <h5>Descrizione</h5>
         {{ articolo.descrizione }}  
@@ -37,6 +49,44 @@
     <p>Categoria: {{ articolo.categoria }}</p>
     <p>Marca: {{ articolo.marca }}</p>
     <p>Taglia: {{ articolo.taglia }}</p>
+    <p>
+        <!-- Form per l'invio dell'offerta -->
+        {% if user.is_authenticated and articolo.venditore.user != user and articolo.stato_annuncio == 'Disponibile' %}
+            <div class="card card-body my-3">
+                <h5>Fai un offerta al ribasso</h5>
+                <form id="offerta-form" method='POST' action="{%url 'transizioni:invia_offerta' articolo.pk%}">
+                    {% csrf_token %}
+                    <input type="text" id="prezzo_offerta" name="prezzo_offerta" class="form-control mb-2" placeholder="Inserisci un prezzo inferiore a {{ articolo.prezzo }} €">
+                    <small id="offerta-errore" class="text-danger d-block mb-2"></small>
+                    <button type="submit" class="btn btn-success">Invia offerta</button>
+                </form>
+            </div>
+        {% endif %}
+
+        <!-- Gestione delle offerte se l'utente è il venditore-->
+        {% if user.is_authenticated and articolo.venditore.user == user %}
+            <div class="my-3">
+                <h5>Offerte ricevute per l'articolo "{{articolo.titolo}}":</h5>
+                {% for off in articolo.offerte.all %}
+                    <div class="border p-2 mb-2 d-flex justify-content-between align-items-center">
+                        <span>{{ off.acquirente }} offre <strong>{{ off.prezzo_offerta }} €</strong> ({{ off.get_stato_display }})</span>
+                        {% if off.stato == 'in_attesa' %}
+                            <form method="post" action="{% url 'transizioni:gestisci_offerta' off.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" name="azione" value="accettata" class="btn btn-sm btn-success">Accetta</button>
+                                <button type="submit" name="azione" value="rifiutata" class="btn btn-sm btn-danger">Rifiuta</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="text-muted">Nessuna offerta ricevuta.</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+    </p>
+
+    <!-- Pulsanti per modificare o eliminare l'articolo se l'utente è il venditore -->
     {% if user.is_authenticated and articolo.venditore.user == user %}
         <a href="{% url 'catalogo:articolo_update' articolo.pk %}" class="btn btn-primary">Modifica</a>
         <a href="{% url 'catalogo:articolo_delete' articolo.pk %}" class="btn btn-danger">Elimina</a>
@@ -44,8 +94,9 @@
     <a href="{% url 'catalogo:articolo_list' %}" class="btn btn-outline-secondary">Torna alla lista</a>
 
 
-    <!-- script per il toggle dei preferiti -->
+    <!-- script per il toggle dei preferiti + validazione offerte -->
     <script>
+    /**script per toggle preferiti**/
     const favBtn = document.getElementById('fav-btn');
     if (favBtn) {
         favBtn.addEventListener('click', function() {
@@ -60,6 +111,30 @@
                 }
             };
             xhr.send();
+        });
+    }
+
+    /**script per toggle preferiti**/
+    const offertaForm = document.getElementById('offerta-form');
+    const offertaInput = document.getElementById('prezzo_offerta');
+    const offertaErr = document.getElementById('offerta-errore');
+    const prezzoBase = parseFloat('{{ articolo.prezzo }}'.replace(',', '.')); // Converti in numero
+    const rePrezzo = /^\d+(\.\d{1,2})?$/; // Regex per validare il prezzo
+
+    function validaOfferta() {
+        const val = offertaInput.value.trim();
+        if (!rePrezzo.test(val) || parseFloat(val) <= 0 || parseFloat(val) >= prezzoBase) {
+            offertaErr.textContent = "Inserisci un importo valido inferiore a " + prezzoBase + " €.";
+            return false;
+        }
+        offertaErr.textContent = "";
+        return true;
+    }
+
+    if (offertaForm) {
+        offertaInput.addEventListener('keyup', validaOfferta);
+        offertaForm.addEventListener('submit', function(e) {
+            if (!validaOfferta()) e.preventDefault();
         });
     }
     </script>

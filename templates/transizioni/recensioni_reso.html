@@ -1,0 +1,17 @@
+{% extends "basebs.html" %}
+{% load crispy_forms_tags %}
+{% block title %}{{titolo}}{% endblock %}
+
+{% block content %}
+    <h1>{{sottotitolo}}</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button type="submit" class="btn btn-primary">{{bottone}}</button>
+    </form>
+{% endblock %}
+
+{% block footer %}
+    {% include "footer.html" %}
+{% endblock footer %}
+

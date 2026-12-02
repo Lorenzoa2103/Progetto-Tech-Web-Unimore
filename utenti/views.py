@@ -60,6 +60,7 @@ class ProfiloDetailView(LoginRequiredMixin, DetailView):
     """
     model = Profilo
     template_name = 'utenti/profilo.html'
+    
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -71,6 +72,9 @@ class ProfiloDetailView(LoginRequiredMixin, DetailView):
         context['media_voti'] = stats['media'] if stats['media'] is not None else 0
         context['totale_recensioni'] = stats['totale']
         context['recensioni'] = self.object.recensioni_destinatario.select_related('autore__user')
+        context['transazioni_recensite'] = set(
+            self.object.recensioni_autore.values_list('transazione_id', flat=True)
+        )
         return context
 
     def get_object(self):
