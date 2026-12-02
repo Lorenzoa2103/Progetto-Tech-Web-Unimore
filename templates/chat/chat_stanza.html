@@ -1,0 +1,58 @@
+{% extends "basebs.html" %}
+
+{% block title %}Chat - {{ articolo.titolo }}{% endblock %}
+
+{% block content %}
+    <h1>Chat - {{ articolo.titolo }}</h1>
+    <a href="{% url 'catalogo:articolo_detail' articolo.pk %}" class="card mb-3 text-decoration-none text-dark">
+        <div class="d-flex align-items-center p-2">
+            {% with prima_img=articolo.immagini_articolo.first %}
+                {% if prima_img %}
+                    <img src="{{ prima_img.immagine.url }}" alt="{{ articolo.titolo }}" class="rounded mr-3" style="width: 70px; height: 70px; object-fit: cover;">
+                {% endif %}
+            {% endwith %}
+            <div>
+                <h5 class="mb-1">{{ articolo.titolo }}</h5>
+                <span class="font-weight-bold text-success">{{ articolo.prezzo }} €</span>
+            </div>
+        </div>
+    </a>
+    <div id="chatlog" class="border p-3 mb-3" style="max-height: 350px; overflow-y: auto;">
+        {% for m in messaggi %}
+            <div class="media mb-2"><div class="media-body"><h6 class="mt-0">{{ m.mittente }}</h6><p class="mb-0">{{ m.testo }}</p></div></div>
+            {% empty %}
+            <p class="text-muted">Nessun messaggio ancora.</p>
+        {% endfor %}
+        
+    </div>
+    <input type="text" id="chat-input" class="form-control mb-2">
+    <button id="send-btn" class="btn btn-primary">Invia</button>
+
+    <script>
+        const chatlog = document.getElementById('chatlog');
+        const input = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        const ws = new WebSocket('ws://' + window.location.host + '/ws/chat/{{ articolo.pk }}/');
+
+        ws.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            const div = document.createElement('div');
+            div.className = 'media mb-2';
+            div.innerHTML = `<div class="media-body"><h6 class="mt-0">${data.username}</h6><p class="mb-0">${data.message}</p></div>`;
+            chatlog.appendChild(div);
+            chatlog.scrollTop = chatlog.scrollHeight;
+        };
+
+        sendBtn.addEventListener('click', function() {
+            const msg = input.value.trim();
+            if (!msg) return;
+            ws.send(JSON.stringify({ message: msg }));
+            input.value = '';
+        });
+    </script>
+{% endblock %}
+
+{% block footer %}
+    {% include "footer.html" %}
+{% endblock footer %}

@@ -1,5 +1,6 @@
 from django.shortcuts import redirect
 from django.db.models import Avg, Q
+
 from django.urls import reverse, reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.views.generic import ListView, DetailView
@@ -10,6 +11,8 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 
 from catalogo.forms import ArticoloForm, RicercaArticoliForm
 from catalogo.models import Articolo, immaginiArticolo
+from transizioni.models import Offerta
+from chat.consumers import invia_notifica
 
 
 class GroupRequiredMixin(UserPassesTestMixin):
@@ -92,6 +95,14 @@ class ArticoloDetailView(DetailView):
         context = super().get_context_data(**kwargs)
         context["immagini"] = self.object.immagini_articolo.all()
         context["media_venditore"] = self.object.venditore.recensioni_destinatario.aggregate(Avg('voto'))['voto__avg']
+
+        # verifico se esiste un'offerta accettata per l'articolo da parte dell'utente loggato. Se esiste, aggiungo questa informazione al contesto. per aggiornare il prezzo
+        if self.request.user.is_authenticated and hasattr(self.request.user, 'profilo'):
+            context["offerta_accettata"] = Offerta.objects.filter(
+                articolo=self.object,
+                acquirente=self.request.user.profilo,
+                stato='accettata'
+            ).first()
         return context
     
     
@@ -105,13 +116,21 @@ class ArticoloUpdateView(LoginRequiredMixin, GroupRequiredMixin, UpdateView):
     def get_queryset(self):
         return Articolo.objects.filter(venditore=self.request.user.profilo) #solo il proprietario può modificare
 
+    
     def form_valid(self, form):
+        vecchio_prezzo = self.get_object().prezzo
         response = super().form_valid(form)
         rimanenti = max(0, 5 - self.object.immagini_articolo.count())
         for img in self.request.FILES.getlist('immagini')[:rimanenti]:
             immaginiArticolo.objects.create(articolo=self.object, immagine=img)
+
+        if self.object.prezzo != vecchio_prezzo:
+            # Logica per notificare gli utenti che hanno messo l'articolo nei preferiti
+            for profilo in self.object.preferiti.all():
+                invia_notifica(user_id=profilo.user.id, testo=f"Il prezzo dell'articolo '{self.object.titolo}' è cambiato da {vecchio_prezzo}€ a {self.object.prezzo}€.")
         return response
 
+        
     def get_success_url(self):
         return reverse('catalogo:articolo_detail', kwargs={'pk': self.object.pk})
 
@@ -154,7 +173,19 @@ class ArticoloListView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['form'] = RicercaArticoliForm(self.request.GET or None)
-        return context
+
+        # se l'utente è autenticato e ha un profilo, creo una mappa delle offerte accettate per gli articoli visualizzati e 
+        # aggiungo il prezzo scontato al contesto
+        if self.request.user.is_authenticated and hasattr(self.request.user, 'profilo'):
+            offerte_map = dict(
+                Offerta.objects.filter(
+                    acquirente=self.request.user.profilo,
+                    stato='accettata'
+                ).values_list('articolo_id', 'prezzo_offerta')
+            )
+            for art in context['object_list']:
+                art.prezzo_scontato = offerte_map.get(art.pk)
+                return context
 
     def get_queryset(self):
 

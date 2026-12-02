@@ -43,7 +43,14 @@
                             {% if  articolo.stato_annuncio != 'Disponibile' %}({{ articolo.stato_annuncio}}){% endif %}
                             </a>
                         </h5>
-                        <p class="font-weight-bold text-success mb-1">{{ articolo.prezzo }} €</p>
+                        <p class="font-weight-bold mb-1">
+                        {% if articolo.prezzo_scontato %}
+                            <del class="text-danger mr-2">{{ articolo.prezzo }} €</del>
+                            <span class="text-success">{{ articolo.prezzo_scontato }} €</span>
+                        {% else %}
+                            <span class="text-success">{{ articolo.prezzo }} €</span>
+                        {% endif %}
+                        </p>
                         <span class="badge badge-info mb-2">{{ articolo.stato_usura }}</span>
                         <p class="card-text text-muted small">{{ articolo.descrizione|truncatewords:15 }}</p>
                     </div>

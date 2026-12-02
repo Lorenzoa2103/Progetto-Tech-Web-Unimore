@@ -25,7 +25,12 @@
     </h1>
     
     <div class="d-flex align-items-center mb-1">
-        <span class="font-weight-bold text-success h4">{{ articolo.prezzo }} €</span>
+        {% if offerta_accettata %}
+            <del class="text-danger h5 mr-2 mb-0">{{ articolo.prezzo }} €</del>
+            <span class="font-weight-bold text-success h4 mb-0">{{ offerta_accettata.prezzo_offerta }} €</span>
+        {% else %}
+            <span class="font-weight-bold text-success h4 mb-0">{{ articolo.prezzo }} €</span>
+        {% endif %}
         {% if user.is_authenticated and articolo.venditore.user != user and articolo.stato_annuncio == 'Disponibile' %}
         <form id="acquista-form" class="mb-0 ml-5" method="post" action="{% url 'transizioni:acquista_articolo' articolo.pk %}" align="right">
             {% csrf_token %}
@@ -93,6 +98,18 @@
     {% endif %}
     <a href="{% url 'catalogo:articolo_list' %}" class="btn btn-outline-secondary">Torna alla lista</a>
 
+    <!-- Sezione chat -->
+    {% if user.is_authenticated %}
+        
+        <a href="{% url 'chat:chat_stanza' articolo.pk %}" class="btn btn-info">
+            {% if articolo.venditore == user.profilo %}
+            Chatta con l'acquirente
+            {% else %}
+            Chatta con il venditore
+            {% endif %}
+        </a>  MIGLIORARE
+    {% endif %}
+    
 
     <!-- script per il toggle dei preferiti + validazione offerte -->
     <script>

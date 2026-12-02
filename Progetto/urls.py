@@ -24,7 +24,7 @@ urlpatterns = [
     path('home/', home, name='home'),
     path('accounts/', include('django.contrib.auth.urls')), 
     path('catalogo/', include('catalogo.urls')),
-    # path('chat/', include('chat.urls')),
+    path('chat/', include('chat.urls')),
     path('utenti/', include('utenti.urls')),
     path('transizioni/', include('transizioni.urls')),
 ]

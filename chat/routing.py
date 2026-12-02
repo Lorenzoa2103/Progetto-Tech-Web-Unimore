@@ -1,8 +1,9 @@
-from django import urls
 from django.urls import path
 from . import consumers
-
-urlpatterns = [
+"""
+ASGI gestisce sia HTTP sia WebSocket (ws://, connessione aperta bidirezionale in tempo reale con async/await)
+"""
+ws_urlpatterns = [
     path('ws/chat/<int:articolo_pk>/', consumers.ChatConsumer.as_asgi()),
     path('ws/notifiche/', consumers.NotificheConsumer.as_asgi()),
 ]

@@ -77,6 +77,11 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'Progetto.wsgi.application'
 
+
+"""
+(InMemoryChannelLayer): gestisce le stanze (gruppi) con group_add, group_discard e group_send per spedire un messaggio in broadcast a tutti 
+i client nella stanza senza polling.
+"""
 ASGI_APPLICATION = 'Progetto.asgi.application'
 CHANNEL_LAYERS = {
     "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"},

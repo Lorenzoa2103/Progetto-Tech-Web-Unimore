@@ -1,5 +1,4 @@
 from datetime import timedelta
-from multiprocessing import context
 
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -10,6 +9,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 
 from catalogo.models import Articolo
 from catalogo.views import GroupRequiredMixin
+from chat.consumers import invia_notifica
 from transizioni.models import Offerta, Recensione, RichiestaReso, Transazione, Pacco
 from .forms import OffertaForm, RecensioneForm, RichiestaResoForm
 
@@ -28,6 +28,8 @@ def invia_offerta(request, articolo_pk):
                 acquirente=request.user.profilo,
                 prezzo_offerta=form.cleaned_data['prezzo_offerta'],
             )
+
+            invia_notifica(articolo.venditore.user.id, f"Nuova offerta per l'articolo '{articolo.titolo}' da {request.user.username}: {form.cleaned_data['prezzo_offerta']}€")
         return redirect('catalogo:articolo_detail', pk=articolo.pk)
     else:
         raise ValueError("Metodo non consentito. Utilizzare POST per inviare un'offerta.")
@@ -57,6 +59,10 @@ def gestisci_offerta(request, offerta_pk):
             offerta.stato = 'annullata'
             
         offerta.save()
+        invia_notifica(
+            offerta.acquirente.user.id,
+            f"La tua offerta di {offerta.prezzo_offerta}€ per '{offerta.articolo.titolo}' è stata {offerta.get_stato_display()}."
+        )
         return redirect('catalogo:articolo_detail', pk=offerta.articolo.pk)
 
 
@@ -79,6 +85,17 @@ def acquista_articolo(request, articolo_pk):
                                     prezzo_finale=prezzo_finale,
                                       stato='approvato')
 
+    #invia notifica al venditore dell'articolo che è stata effettuata una transazione
+    invia_notifica(articolo.venditore.user.id, f"Nuova transazione per l'articolo '{articolo.titolo}' da {request.user.username}: {prezzo_finale}€") #help
+
+    #invia notifica a tutti gli utenti che hanno messo l'articolo nei preferiti che l'articolo è stato venduto
+    for profilo in articolo.preferiti.all():
+        if profilo != request.user.profilo:
+            invia_notifica(
+                profilo.user.id,
+                f"L'articolo '{articolo.titolo}' nei tuoi preferiti è stato venduto."
+            )
+    
     articolo.stato_annuncio = 'Venduto'
     articolo.save()
     return redirect('utenti:profilo')
