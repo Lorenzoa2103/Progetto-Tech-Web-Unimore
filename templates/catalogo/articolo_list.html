@@ -31,12 +31,21 @@
     <div class="row">
         {% for articolo in articoli %}
             <div class="col-md-4 mb-4">
+                <!-- Card per ogni articolo -->
                 <div class="card h-100 shadow-sm">
+
                     {% if articolo.immagini_articolo.first %}
-                        <img src="{{ articolo.immagini_articolo.first.immagine.url }}"
-                            class="card-img-top" alt="{{ articolo.titolo }}"
-                            style="height: 220px; object-fit: cover;">
+                    <!-- immagine dell'articolo (solo la prima)-->
+                        <div class="position-relative">
+                            {% if articolo.immagini_articolo.first %}
+                                <img src="{{ articolo.immagini_articolo.first.immagine.url }}"
+                                    class="card-img-top" alt="{{ articolo.titolo }}"
+                                    style="height: 220px; object-fit: cover;">
+                            {% endif %}
+                            {% include "catalogo/fav_overlay_btn.html" %} <!-- CUORE per aggiungere/rimuovere un articolo dai preferiti -->
+                        </div>
                     {% endif %}
+                    <!-- Corpo della card con titolo, prezzo, stato usura e descrizione -->
                     <div class="card-body">
                         <h5 class="card-title"><a href="{% url 'catalogo:articolo_detail' articolo.pk %}">
                             {{ articolo.titolo }} 
@@ -105,6 +114,25 @@
         <!-- Script per aggiornare i campi in base alla categoria selezionata -->
         {% include "catalogo/campi_categoria_js.html" %}
     {% endif %}
+
+    <!-- script per il toggle dei preferiti -->
+    <script>
+        document.querySelectorAll('.fav-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', btn.dataset.url, true);
+                xhr.setRequestHeader('X-CSRFToken', '{{ csrf_token }}');
+                xhr.onload = function() {
+                    if (xhr.status === 200) {
+                        const data = JSON.parse(xhr.responseText);
+                        btn.querySelector('.fav-icon').setAttribute('fill', data.is_preferito ? '#dc3545' : 'none');
+                        btn.querySelector('.fav-count').textContent = data.totale;
+                    }
+                };
+                xhr.send();
+            });
+        });
+    </script>
 {% endblock %}
 {% block footer %}
     {% include "footer.html" %}
