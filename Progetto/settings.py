@@ -45,7 +45,6 @@ INSTALLED_APPS = [
     'chat',
     'utenti',
     'transizioni',
-    'api',
 ]
 
 MIDDLEWARE = [
