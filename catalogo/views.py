@@ -203,7 +203,7 @@ class ArticoloListView(ListView):
             for art in context['object_list']:
                 art.prezzo_scontato = offerte_map.get(art.pk)
             
-            return context
+        return context
 
     def get_queryset(self):
 

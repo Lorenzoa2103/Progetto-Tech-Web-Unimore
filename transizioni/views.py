@@ -46,7 +46,14 @@ def gestisci_offerta(request, offerta_pk):
 
         azione = request.POST.get('azione')
         if azione == 'accettata':
-            offerta.stato = 'accettata' 
+            # se esiste già un'offerta accettata per lo stesso articolo, redirecta l'utente alla pagina dell'articolo senza accettare l'offerta
+            if Offerta.objects.filter(articolo=offerta.articolo, stato='accettata').exists():
+                return redirect('catalogo:articolo_detail', pk=offerta.articolo.pk)
+
+            #accetta l'offerta e setta tutte le altre a "rifiutata"
+            offerta.stato = 'accettata'
+            Offerta.objects.filter(articolo=offerta.articolo, stato='in_attesa').exclude(pk=offerta.pk).update(stato='rifiutata') 
+
             
         if azione == 'rifiutata':
             offerta.stato = 'rifiutata'
