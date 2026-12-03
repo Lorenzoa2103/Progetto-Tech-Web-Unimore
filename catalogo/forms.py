@@ -13,7 +13,13 @@ class ArticoloForm(forms.ModelForm):
     class Meta:
         model = Articolo
         fields = ['titolo', 'categoria', 'descrizione', 'marca', 'taglia', 'stato_usura', 'prezzo']
-        
+
+    #per evitare che l'utente inserisca un DecimalField senza vincolo <= 0 
+    def clean_prezzo(self):
+        prezzo = self.cleaned_data.get('prezzo')
+        if prezzo is None or prezzo <= 0:
+            raise forms.ValidationError("Il prezzo deve essere maggiore di zero.")
+        return prezzo
 
 
 class RicercaArticoliForm(forms.Form):
