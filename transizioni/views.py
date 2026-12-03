@@ -88,6 +88,21 @@ def acquista_articolo(request, articolo_pk):
         prezzo_finale=offerta_accettata.prezzo_offerta 
     else: prezzo_finale=articolo.prezzo
 
+    # gestione portafoglio: se il credito dell'utente è minore del prezzo finale, non può acquistare l'articolo e riceve una notifica informativa
+    # altrimenti, scala il prezzo dal credito e salva su db
+    profilo = request.user.profilo
+    if profilo.credito < prezzo_finale:
+        invia_notifica(
+        request.user.id,
+        f"Saldo insufficiente ({profilo.credito}€) per acquistare '{articolo.titolo}' ({prezzo_finale}€). Ricarica il portafoglio!",
+        url=reverse_lazy('utenti:portafoglio')
+        )
+        return redirect('utenti:portafoglio')
+    profilo.credito -= prezzo_finale
+    profilo.save()
+
+
+    # creazione della transazione nel db
     Transazione.objects.create(articolo=articolo,
                                 acquirente=request.user.profilo,
                                   venditore=articolo.venditore,
@@ -142,10 +157,16 @@ def conferma_ricezione(request, transazione_pk):
 
     if transazione.acquirente != request.user.profilo or transazione.stato != 'spedito':
         raise RuntimeError("RunTimeError: transazione != spedita o accesso negato ") 
-
+    
     transazione.stato = 'ricevuto'
     transazione.data_ora_ricezione = timezone.now()
     transazione.save()
+
+    # quando l'oggetto è ricevuto, accredita al venditore il credito sul suo portafoglio
+    venditore = transazione.venditore
+    venditore.credito += transazione.prezzo_finale
+    venditore.save()
+
     return redirect('utenti:profilo')
 
 
@@ -267,5 +288,16 @@ def staff_gestisci_reso(request, reso_pk):
             articolo = reso.transazione.articolo  #fetch dell articolo associato alla transazione del reso
             articolo.stato_annuncio = 'Disponibile'
             articolo.save()
-            reso.transazione.delete() #rimuove la transazione dal db
+
+            # rimborso del credito all'acquirente, scalandolo dal venditore
+            trans = reso.transazione
+            trans.acquirente.credito += trans.prezzo_finale
+            trans.acquirente.save()
+            if trans.stato == 'ricevuto': #scala dal venditore solo se l'acquirente aveva ricevuto il pacco (che è li dove viene accreditato il guadagno)
+                trans.venditore.credito -= trans.prezzo_finale
+                trans.venditore.save()
+            
+            
+
+            trans.delete() #rimuove la transazione dal db
         return redirect('transizioni:staff_dashboard')

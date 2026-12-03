@@ -1,0 +1,56 @@
+{% extends "basebs.html" %}
+{% block title %}Portafoglio{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Il mio Portafoglio</h1>
+
+    <div class="card mb-4">
+        <div class="card-body d-flex justify-content-between align-items-center flex-wrap">
+            <div>
+                <h6 class="text-muted mb-1">Credito disponibile</h6>
+                <h2 class="text-success mb-0">{{ profilo.credito }} €</h2>
+            </div>
+            <form method="post" class="form-inline mt-2 mt-md-0">
+                {% csrf_token %}
+                <input type="number" name="importo" step="0.01" min="0.01" class="form-control mr-2" placeholder="Importo €" required>
+                <button type="submit" class="btn btn-primary">Aggiungi fondi</button>
+            </form>
+        </div>
+    </div>
+
+    <h4>Acquisti</h4>
+    <ul class="list-group mb-4">
+        {% for t in acquisti %}
+            <li class="list-group-item d-flex justify-content-between">
+                <span><a href="{% url 'catalogo:articolo_detail' t.articolo.pk %}">{{ t.articolo.titolo }}</a> — <small class="text-muted">{{ t.get_stato_display }} ({{ t.data_ora_transazione|date:"d/m/Y H:i" }})</small></span>
+                <strong class="text-danger">- {{ t.prezzo_finale }} €</strong>
+            </li>
+        {% empty %}
+            <li class="list-group-item text-muted">Nessun acquisto effettuato.</li>
+        {% endfor %}
+    </ul>
+
+    <h4>Vendite</h4>
+    <ul class="list-group mb-4">
+        {% for t in vendite %}
+            <li class="list-group-item d-flex justify-content-between">
+                <span><a href="{% url 'catalogo:articolo_detail' t.articolo.pk %}">{{ t.articolo.titolo }}</a> — <small class="text-muted">{{ t.get_stato_display }} ({{ t.data_ora_transazione|date:"d/m/Y H:i" }})</small></span>
+                <strong class="text-success">+ {{ t.prezzo_finale }} €</strong>
+            </li>
+        {% empty %}
+            <li class="list-group-item text-muted">Nessuna vendita effettuata.</li>
+        {% endfor %}
+    </ul>
+
+    <h4>Richieste di Reso</h4>
+    <ul class="list-group mb-4">
+        {% for r in resi %}
+            <li class="list-group-item d-flex justify-content-between">
+                <span>{{ r.transazione.articolo.titolo }} — <small class="text-muted">{{ r.motivazione }}</small></span>
+                <span class="badge badge-info">{{ r.get_valutazione_staff_display }}</span>
+            </li>
+        {% empty %}
+            <li class="list-group-item text-muted">Nessuna richiesta di reso.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

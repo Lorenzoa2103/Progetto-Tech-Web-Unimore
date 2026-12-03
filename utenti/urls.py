@@ -7,6 +7,7 @@ from .views import (
     ProfiloUpdateView, 
     ProfiloDeleteView, 
     VetrinaUtenteView,
+    portafoglio,
     user_logout
 )
     
@@ -18,4 +19,5 @@ urlpatterns = [
     path('delete/', ProfiloDeleteView.as_view(), name='profilo_delete'),
     path('logout/', user_logout, name='logout'),
     path('<int:pk>/', VetrinaUtenteView.as_view(), name='vetrina'),
+    path('portafoglio/', portafoglio, name='portafoglio'),
 ]

@@ -1,10 +1,15 @@
-from django.shortcuts import  render
+from decimal import Decimal
+
+from django.shortcuts import  redirect, render
 from django.db.models import Avg, Count
 from django.contrib.auth import login, logout, get_user_model
+from django.contrib.auth.decorators import user_passes_test, login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, UpdateView
+
+from transizioni.models import RichiestaReso
 from .forms import ProfiloForm, RegistrazioneForm
 from .models import Profilo
 """
@@ -104,5 +109,28 @@ class ProfiloDeleteView(LoginRequiredMixin, DeleteView):
 
 
 def user_logout(request):
+
     logout(request)
     return render(request, 'registration/logged_out.html')  # Redirige a una pagina di logout o alla home page
+
+
+@login_required
+@user_passes_test(lambda u: u.groups.filter(name='Registrati').exists(), login_url=reverse_lazy('utenti:profilo'))
+def portafoglio(request):
+    """
+    View per aggiungere credito (se POST) o visualizzare il portafoglio dell'utente (se GET).
+    """
+    if request.method == 'POST':
+        importo = Decimal(request.POST.get('importo', '0.00')) #legge importo (convertito da str a decimale) oppure 0.00 se non presente
+        if importo > 0:
+            request.user.profilo.credito += importo
+            request.user.profilo.save()
+        return redirect('utenti:portafoglio')
+
+    if request.method == 'GET':
+        profilo = request.user.profilo
+        #passa al template il profilo, le transazioni come acquirente e venditore, e le richieste di reso associate alle transazioni dell'utente
+        return render(request, 'utenti/portafoglio.html', {'profilo': profilo , 
+                                                           'acquisti': profilo.transazioni_acquirente.select_related('articolo').order_by('-data_ora_transazione'),
+                                                           'vendite': profilo.transazioni_venditore.select_related('articolo').order_by('-data_ora_transazione'),
+                                                           'resi': RichiestaReso.objects.filter(transazione__acquirente=profilo).select_related('transazione__articolo'),})
