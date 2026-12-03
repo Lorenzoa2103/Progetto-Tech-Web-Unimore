@@ -1,2 +1,35 @@
 # Progetto
 Progetto d'Esame di Tecnologie Web - mercato c2c
+
+Se si vuole formattare il DB o se è il primo avvio: 
+
+```shell
+python manage.py migrate
+python manage.py shell -c "from Progetto.initcmds import init_db; init_db()"
+```
+
+admin:
+```shell
+python manage.py createsuperuser
+```
+
+runserver:
+```shell
+python manage.py runserver
+```
+
+
+# DEMO: initcmds.py
+Lanciando lo script si è popolato il DB con utenti, articoli e transazioni di esempio. Gli utenti creati sono:
+- **staff_member** (gruppo staff)
+- **Mario** (gruppo registrati)
+- **Pietro** (gruppo registrati)
+Password di tutti gli utenti: `password`
+i. il login è *case_sensitive*.
+
+Mario e pietro hanno articoli in vendita e uno storico di transazione e chat avvenuta tra di loro. 
+
+*i. lo script fa utilizzo di immagini di esempio in `Progetto/static/` per popolare gli articoli (anche profile picture).
+Se non erano presenti al momento dello script, potrebbe creare errori perchè ogni articolo deve avere minimo un immagine associata.
+static/ è sul git
+*
