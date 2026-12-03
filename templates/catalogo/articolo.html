@@ -103,15 +103,12 @@
     <a href="{% url 'catalogo:articolo_list' %}" class="btn btn-outline-secondary">Torna alla lista</a>
 
     <!-- Sezione chat -->
-    {% if user.is_authenticated %}
-        
-        <a href="{% url 'chat:chat_stanza' articolo.pk %}" class="btn btn-info">
-            {% if articolo.venditore == user.profilo %}
-            Chatta con l'acquirente
-            {% else %}
-            Chatta con il venditore
-            {% endif %}
-        </a>  
+    {% if user.is_authenticated %}       
+        {% if articolo.venditore == user.profilo %}
+        <a href="{% url 'chat:chat_list' %}" class="btn btn-info">Chatta con gli acquirenti</a> 
+        {% else %}
+        <a href="{% url 'chat:avvia_chat' articolo.pk %}" class="btn btn-info">Chatta con il venditore</a>
+        {% endif %}
     {% endif %}
     
 

@@ -1,63 +1,70 @@
 import json
 from asgiref.sync import sync_to_async, async_to_sync
 
+from django.db.models import Q
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.layers import get_channel_layer
 
 from catalogo.models import Articolo
-from .models import Messaggio, Notifica
+from .models import Messaggio, Notifica, Conversazione
 """
 Consumer (AsyncWebsocketConsumer): è la "view" dei WebSocket; ha 3 eventi base: connect, receive, disconnect.
 """
 
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
-        self.articolo_pk = self.scope['url_route']['kwargs']['articolo_pk']
-        self.room_group_name = f'chat_{self.articolo_pk}'
-
+        self.conversazione_pk = self.scope['url_route']['kwargs']['conversazione_pk']
+        self.room_group_name = f'chat_{self.conversazione_pk}'
+        user = self.scope['user']
+        if not user.is_authenticated or not await self.e_partecipante(user, self.conversazione_pk):
+            await self.close()
+            return
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
         await self.accept()
 
     async def disconnect(self, close_code):
-       await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
+        if hasattr(self, 'room_group_name'):
+            await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
 
-    async def receive(self, text_data = None, bytes_data = None):
+    async def receive(self, text_data=None, bytes_data=None):
         data = json.loads(text_data)
         message = data.get('message', '').strip()
         user = self.scope['user']
-
         if not message or not user.is_authenticated:
             return
-
-        await self.salva_messaggio(user, self.articolo_pk, message)
-
+        await self.salva_messaggio(user, self.conversazione_pk, message)
         await self.channel_layer.group_send(
             self.room_group_name,
-            {
-                'type': 'chat_message',
-                'username': user.username,
-                'message': message,
-            }
+            {'type': 'chat_message', 
+             'username': user.username, 
+             'message': message, 
+             'is_system': False}
         )
 
     async def chat_message(self, event):
         await self.send(text_data=json.dumps({
-            'username' : event['username'],
-            'message' : event['message']
+            'username': event.get('username', ''),
+            'message': event['message'],
+            'is_system': event.get('is_system', False),
         }))
 
+
     @sync_to_async
-    def salva_messaggio(self, user, articolo_pk, testo):
-        articolo = Articolo.objects.get(pk=articolo_pk)
+    def e_partecipante(self, user, conv_pk):
+        return Conversazione.objects.filter(
+            pk=conv_pk
+        ).filter(Q(acquirente=user.profilo) | Q(venditore=user.profilo)).exists()
+
+    
+    @sync_to_async
+    def salva_messaggio(self, user, conv_pk, testo):
+        conv = Conversazione.objects.get(pk=conv_pk)
         mittente = user.profilo
-        destinatario = articolo.venditore
-
-        if mittente == articolo.venditore:
-            ultimo = Messaggio.objects.filter(articolo=articolo).exclude(mittente=mittente).last()
-            if ultimo:
-                destinatario = ultimo.mittente
-
-        Messaggio.objects.create(articolo=articolo, mittente=mittente, destinatario=destinatario, testo=testo)
+        destinatario = conv.venditore if mittente == conv.acquirente else conv.acquirente
+        Messaggio.objects.create(
+            conversazione=conv, articolo=conv.articolo,
+            mittente=mittente, destinatario=destinatario, testo=testo
+        )
 
 
 class NotificheConsumer(AsyncWebsocketConsumer):

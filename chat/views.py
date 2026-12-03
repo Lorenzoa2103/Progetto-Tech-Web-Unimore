@@ -1,18 +1,63 @@
-from django.shortcuts import get_object_or_404, render
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.http import JsonResponse
+from django.http import JsonResponse,  HttpResponseForbidden
 
 from catalogo.models import Articolo
-from chat.models import Messaggio, Notifica
+from chat.models import  Conversazione, Messaggio, Notifica
+
+
 
 @login_required
 @user_passes_test(lambda u: u.groups.filter(name='Registrati').exists())
-def chat_stanza(request, articolo_pk):
-    
-    articolo = get_object_or_404(Articolo, pk=articolo_pk)
-    messaggi = Messaggio.objects.filter(articolo=articolo).order_by('timestamp')
+def chat_list(request):
+    profilo = request.user.profilo
+    conversazioni = Conversazione.objects.filter(
+        Q(acquirente=profilo) | Q(venditore=profilo)
+    ).select_related('articolo', 'acquirente__user', 'venditore__user')
+    return render(request, 'chat/chat_list.html', {'conversazioni': conversazioni})
 
-    return render(request, 'chat/chat_stanza.html', {'articolo': articolo, 'messaggi': messaggi})
+
+
+@login_required
+@user_passes_test(lambda u: u.groups.filter(name='Registrati').exists())
+def avvia_chat(request, articolo_pk):
+    articolo = get_object_or_404(Articolo, pk=articolo_pk)
+    if articolo.venditore == request.user.profilo:
+        return redirect('chat:chat_list')
+    conv, _ = Conversazione.objects.get_or_create(
+        articolo=articolo,
+        acquirente=request.user.profilo,
+        defaults={'venditore': articolo.venditore},
+    )
+    return redirect('chat:chat_stanza', conversazione_pk=conv.pk)
+
+
+
+@login_required
+@user_passes_test(lambda u: u.groups.filter(name='Registrati').exists())
+def chat_stanza(request, conversazione_pk):
+    conv = get_object_or_404(Conversazione.objects.select_related('articolo', 'acquirente__user', 'venditore__user'), pk=conversazione_pk)
+    if request.user.profilo not in (conv.acquirente, conv.venditore):
+        return HttpResponseForbidden("Non hai accesso a questa chat.")
+    messaggi = conv.messaggi.order_by('timestamp')
+    return render(request, 'chat/chat_stanza.html', {
+        'conversazione': conv,
+        'articolo': conv.articolo,
+        'messaggi': messaggi,
+    })
+
+
+
+@login_required
+@user_passes_test(lambda u: u.groups.filter(name='Registrati').exists())
+def elimina_chat(request, conversazione_pk):
+    if request.method == 'POST':
+        conv = get_object_or_404(Conversazione, pk=conversazione_pk)
+        if request.user.profilo in (conv.acquirente, conv.venditore):
+            conv.delete()
+    return redirect('chat:chat_list')
+
 
 
 @login_required

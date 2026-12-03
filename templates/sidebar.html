@@ -41,5 +41,10 @@
         <a href="{% url 'utenti:profilo' %}" class="btn btn-light mb-3 p-2" title="Profilo">
             <img src="{% static 'assets/profilo.svg' %}" alt="Profilo" width="22" height="22">
         </a>
+
+        <!-- Chat -->
+        <a href="{% url 'chat:chat_list' %}" class="btn btn-light mb-3 p-2" title="Le mie Chat">
+            <img src="{% static 'assets/chat.svg' %}" alt="Chat" width="22" height="22">
+        </a>
     {% endif %}
 </aside>

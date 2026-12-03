@@ -33,7 +33,7 @@
         const input = document.getElementById('chat-input');
         const sendBtn = document.getElementById('send-btn');
 
-        const ws = new WebSocket('ws://' + window.location.host + '/ws/chat/{{ articolo.pk }}/');
+        const ws = new WebSocket('ws://' + window.location.host + '/ws/chat/{{ conversazione.pk }}/');
 
         ws.onmessage = function(e) {
             const data = JSON.parse(e.data);
