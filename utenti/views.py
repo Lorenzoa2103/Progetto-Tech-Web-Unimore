@@ -89,6 +89,13 @@ class ProfiloDetailView(LoginRequiredMixin, DetailView):
     def get_object(self):
         return self.request.user.profilo
 
+    def dispatch(self, request, *args, **kwargs):
+        """dispatch: usato per controllare se l'utente loggato ha un profilo associato. 
+        Se non ce l'ha (admin /staff), viene reindirizzato alla pagina di login con un messaggio di avviso."""
+        if request.user.is_authenticated and not hasattr(request.user, 'profilo'):
+            messages.warning(request, "Admin non ha questa funzione, loggati con un altro account.")
+            return redirect('login')
+        return super().dispatch(request, *args, **kwargs)
 
 
 
@@ -106,6 +113,13 @@ class ProfiloUpdateView(LoginRequiredMixin, UpdateView):
         messages.success(self.request, "Profilo aggiornato con successo.")
         return super().form_valid(form)
 
+    def dispatch(self, request, *args, **kwargs):
+        """dispatch: usato per controllare se l'utente loggato ha un profilo associato. 
+        Se non ce l'ha (admin /staff), viene reindirizzato alla pagina di login con un messaggio di avviso."""
+        if request.user.is_authenticated and not hasattr(request.user, 'profilo'):
+            messages.warning(request, "Admin non ha questa funzione, loggati con un altro account.")
+            return redirect('login')
+        return super().dispatch(request, *args, **kwargs)
 
 
 class ProfiloDeleteView(LoginRequiredMixin, DeleteView):

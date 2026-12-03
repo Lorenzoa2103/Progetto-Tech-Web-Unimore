@@ -11,7 +11,7 @@
         
 
         <!-- Pulsante per aggiungere/rimuovere dai preferiti -->
-        {% if user.is_authenticated and articolo.venditore.user != user %}
+        {% if is_registrati_group and articolo.venditore.user != user %}
             <button type="button" id="fav-btn" class="btn btn-link p-0 ml-2 align-baseline" style="text-decoration: none;" aria-label="Preferiti">
                 <svg id="fav-icon" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24"
                      fill="{% if articolo in user.profilo.preferiti.all %}#dc3545{% else %}none{% endif %}"
@@ -31,7 +31,7 @@
         {% else %}
             <span class="font-weight-bold text-success h4 mb-0">{{ articolo.prezzo }} €</span>
         {% endif %}
-        {% if user.is_authenticated and articolo.venditore.user != user and articolo.stato_annuncio == 'Disponibile' %}
+        {% if is_registrati_group and articolo.venditore.user != user and articolo.stato_annuncio == 'Disponibile' %}
         <form id="acquista-form" class="mb-0 ml-5" method="post" action="{% url 'transizioni:acquista_articolo' articolo.pk %}" align="right">
             {% csrf_token %}
             <button type="submit" class="btn btn-primary">Acquista ora</button>
@@ -60,7 +60,7 @@
     {% endif %}
     <p>
         <!-- Form per l'invio dell'offerta -->
-        {% if user.is_authenticated and articolo.venditore.user != user and articolo.stato_annuncio == 'Disponibile' %}
+        {% if is_registrati_group and articolo.venditore.user != user and articolo.stato_annuncio == 'Disponibile' %}
             <div class="card card-body my-3">
                 <h5>Fai un offerta al ribasso</h5>
                 <form id="offerta-form" method='POST' action="{%url 'transizioni:invia_offerta' articolo.pk%}">
@@ -103,7 +103,7 @@
     <a href="{% url 'catalogo:articolo_list' %}" class="btn btn-outline-secondary">Torna alla lista</a>
 
     <!-- Sezione chat -->
-    {% if user.is_authenticated %}       
+    {% if is_registrati_group %}       
         {% if articolo.venditore == user.profilo %}
         <a href="{% url 'chat:chat_list' %}" class="btn btn-info">Chatta con gli acquirenti</a> 
         {% else %}
