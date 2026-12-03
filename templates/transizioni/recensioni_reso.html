@@ -8,10 +8,9 @@
         {% csrf_token %}
         {{ form|crispy }}
         <button type="submit" class="btn btn-primary">{{bottone}}</button>
+        <a href="{% url 'utenti:profilo' %}" class="btn btn-outline-secondary ml-2">Annulla</a>
     </form>
 {% endblock %}
 
-{% block footer %}
-    {% include "footer.html" %}
-{% endblock footer %}
+
 

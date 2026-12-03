@@ -1,8 +1,18 @@
-{% extends "base.html" %}
-{% block head %}
-<h1>Grazie per aver usato il nostro servizio</h1>
-{% endblock head %}
-{% block footer %}
-    <form method="get_digital" action="{% url 'home' %}">
-        <button type="submit" class="btn btn-primary">Torna alla home</button>
+{% extends "basebs.html" %}
+<!--
+    TEMPLATE: registration/logged_out.html
+    SCOPO: Pagina di conferma disconnessione utente con link rapidi a Home e Login.
+-->
+
+{% block title %}Disconnessione — Mercato C2C{% endblock %}
+
+{% block content %}
+    <div class="card shadow-sm text-center mx-auto my-5" style="max-width: 480px;">
+        <div class="card-body py-5">
+            <h2 class="mb-3">Disconnessione effettuata</h2>
+            <p class="text-muted mb-4">Grazie per aver utilizzato Mercato C2C. A presto!</p>
+            <a href="{% url 'home' %}" class="btn btn-primary mr-2">Torna alla Home</a>
+            <a href="{% url 'login' %}" class="btn btn-outline-secondary">Accedi di nuovo</a>
+        </div>
+    </div>
 {% endblock %}

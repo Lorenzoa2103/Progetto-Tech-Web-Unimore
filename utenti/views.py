@@ -131,6 +131,6 @@ def portafoglio(request):
         profilo = request.user.profilo
         #passa al template il profilo, le transazioni come acquirente e venditore, e le richieste di reso associate alle transazioni dell'utente
         return render(request, 'utenti/portafoglio.html', {'profilo': profilo , 
-                                                           'acquisti': profilo.transazioni_acquirente.select_related('articolo').order_by('-data_ora_transazione'),
+                                                           'acquisti': profilo.transazioni.select_related('articolo').order_by('-data_ora_transazione'),
                                                            'vendite': profilo.transazioni_venditore.select_related('articolo').order_by('-data_ora_transazione'),
                                                            'resi': RichiestaReso.objects.filter(transazione__acquirente=profilo).select_related('transazione__articolo'),})

@@ -26,15 +26,15 @@
             <p>Bio: {{ object.bio }}</p>
             
 
-            <p>modifica il tuo profilo:</p>
+            <p> </p>
             <a href="{% url 'utenti:profilo_update' %}" class="btn btn-primary">Modifica Profilo</a>
             {% if not is_staff_group %}
-                <p>pubblica un articolo:</p>
-                <a href="{% url 'catalogo:articolo_create' %}" class="btn btn-success">Pubblica Articolo</a>
-                
+                <a href="{% url 'catalogo:articolo_create' %}" class="btn btn-success ">Pubblica Articolo</a>
+                <p></p>
                 <p>
-                    <a href="{% url 'catalogo:preferiti_list' %}" class="btn btn-outline-primary">Visualizza Preferiti</a>
-                    <a href="{% url 'catalogo:articoli_utente' %}" class="btn btn-outline-secondary">Visualizza i miei articoli</a>
+                    <a href="{% url 'catalogo:preferiti_list' %}" class="btn btn-outline-primary " >Visualizza Preferiti</a> 
+                    <p></p>
+                    <a href="{% url 'catalogo:articoli_utente' %}" class="btn btn-outline-secondary ">Visualizza i miei articoli</a>
                 </p>
             {% endif %}
         </div>
@@ -118,12 +118,9 @@
             {% endif %}
         </div>
     {% endif %}
-    
-{% endblock %}
-{% block footer %}
-    {% include "footer.html" %}
     <form method="post" action="{% url 'utenti:profilo_delete' %}">
         {% csrf_token %}
         <button type="submit" class="btn btn-danger">Elimina Profilo</button>
     </form>
 {% endblock %}
+
