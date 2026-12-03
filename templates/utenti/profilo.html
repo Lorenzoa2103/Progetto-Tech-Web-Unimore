@@ -26,7 +26,7 @@
             
 
             <p> </p>
-            <a href="{% url 'utenti:profilo_update' %}" class="btn btn-primary">Modifica Profilo</a>
+            <a href="{% url 'utenti:profilo_update' %}" class="btn btn-primary">Modifica Profilo</a><p></p>
             {% if not is_staff_group %}
                 <a href="{% url 'catalogo:articolo_create' %}" class="btn btn-success ">Pubblica Articolo</a>
                 <p></p>

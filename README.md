@@ -69,4 +69,17 @@ Il progetto adotta un'architettura **ibrida ASGI** basata su **Daphne** (`daphne
 
 # Utilizzo - Funzioni:
 
-## Utente
+## Catalogo, Ricerca e Preferiti
+Sfoglia gli annunci con filtri dinamici per categoria, marca, taglia, stato di usura, fascia di prezzo e ordinamento. 
+
+La barra di ricerca integra l'autocompletamento AJAX e ogni utente registrato può salvare articoli nei preferiti in tempo reale.
+
+## Pubblicazione, Offerte e Chat Live
+Gli utenti registrati possono pubblicare annunci con fino a 5 immagini, inviare offerte al ribasso e gestirle dalla sezione dedicata.
+
+Ogni articolo dispone di una chat in tempo reale (ASGI / WebSocket) legata agli articoli e di notifiche push persistenti tramite campanella in navbar.
+
+## Portafoglio, Escrow, Resi e Staff
+Ogni utente ha un portafoglio ricaricabile: all'acquisto l'importo viene scalato e accreditato al venditore alla conferma di ricezione. Completata la transazione è possibile lasciare recensioni reciproche o richiedere un reso entro 14 giorni, gestito dal gruppo Staff.
+
+Gli utenti nel gruppo Staff hanno accesso a una dashboard dedicata per approvare/rifiutare resi e aggiornare lo stato delle transazioni (aggiornate automaticamente lo stesso).
