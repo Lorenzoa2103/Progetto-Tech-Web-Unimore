@@ -29,7 +29,8 @@ def invia_offerta(request, articolo_pk):
                 prezzo_offerta=form.cleaned_data['prezzo_offerta'],
             )
 
-            invia_notifica(articolo.venditore.user.id, f"Nuova offerta per l'articolo '{articolo.titolo}' da {request.user.username}: {form.cleaned_data['prezzo_offerta']}€")
+
+            invia_notifica(articolo.venditore.user.id, f"Nuova offerta per l'articolo '{articolo.titolo}' da {request.user.username}: {form.cleaned_data['prezzo_offerta']}€", url=reverse_lazy('catalogo:articolo_detail', kwargs={'pk': articolo.pk}))
         return redirect('catalogo:articolo_detail', pk=articolo.pk)
     else:
         raise ValueError("Metodo non consentito. Utilizzare POST per inviare un'offerta.")
@@ -68,7 +69,8 @@ def gestisci_offerta(request, offerta_pk):
         offerta.save()
         invia_notifica(
             offerta.acquirente.user.id,
-            f"La tua offerta di {offerta.prezzo_offerta}€ per '{offerta.articolo.titolo}' è stata {offerta.get_stato_display()}."
+            f"La tua offerta di {offerta.prezzo_offerta}€ per '{offerta.articolo.titolo}' è stata {offerta.get_stato_display()}.",
+            url=reverse_lazy('catalogo:articolo_detail', kwargs={'pk': offerta.articolo.pk})
         )
         return redirect('catalogo:articolo_detail', pk=offerta.articolo.pk)
 
@@ -93,14 +95,15 @@ def acquista_articolo(request, articolo_pk):
                                       stato='approvato')
 
     #invia notifica al venditore dell'articolo che è stata effettuata una transazione
-    invia_notifica(articolo.venditore.user.id, f"Nuova transazione per l'articolo '{articolo.titolo}' da {request.user.username}: {prezzo_finale}€") #help
+    invia_notifica(articolo.venditore.user.id, f"Nuova transazione per l'articolo '{articolo.titolo}' da {request.user.username}: {prezzo_finale}€", url=reverse_lazy('catalogo:articolo_detail', kwargs={'pk': articolo.pk})) 
 
     #invia notifica a tutti gli utenti che hanno messo l'articolo nei preferiti che l'articolo è stato venduto
     for profilo in articolo.preferiti.all():
         if profilo != request.user.profilo:
             invia_notifica(
                 profilo.user.id,
-                f"L'articolo '{articolo.titolo}' nei tuoi preferiti è stato venduto."
+                f"L'articolo '{articolo.titolo}' nei tuoi preferiti è stato venduto.",
+                url=reverse_lazy('catalogo:articolo_detail', kwargs={'pk': articolo.pk})
             )
     
     articolo.stato_annuncio = 'Venduto'

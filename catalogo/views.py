@@ -139,7 +139,9 @@ class ArticoloUpdateView(LoginRequiredMixin, GroupRequiredMixin, UpdateView):
         if self.object.prezzo != vecchio_prezzo:
             # Logica per notificare gli utenti che hanno messo l'articolo nei preferiti
             for profilo in self.object.preferiti.all():
-                invia_notifica(user_id=profilo.user.id, testo=f"Il prezzo dell'articolo '{self.object.titolo}' è cambiato da {vecchio_prezzo}€ a {self.object.prezzo}€.")
+                invia_notifica(user_id=profilo.user.id, 
+                               testo=f"Il prezzo dell'articolo '{self.object.titolo}' è cambiato da {vecchio_prezzo}€ a {self.object.prezzo}€.",
+                               url=reverse('catalogo:articolo_detail', kwargs={'pk': self.object.pk}))
         return response
 
         

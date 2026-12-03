@@ -5,7 +5,7 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.layers import get_channel_layer
 
 from catalogo.models import Articolo
-from .models import Messaggio
+from .models import Messaggio, Notifica
 """
 Consumer (AsyncWebsocketConsumer): è la "view" dei WebSocket; ha 3 eventi base: connect, receive, disconnect.
 """
@@ -78,14 +78,20 @@ class NotificheConsumer(AsyncWebsocketConsumer):
     async def notifica_message(self, event):
         await self.send(text_data=json.dumps({
             'testo': event['testo'],
+            'url': event.get('url', '')
         }))
 
 
-def invia_notifica(user_id, testo):
-    channel_layer = get_channel_layer()
-    async_to_sync(channel_layer.group_send)(
+
+def invia_notifica(user_id, testo, url=''): 
+    """Funzione per inviare una notifica a un utente specifico. Crea la notifica nel database e invia un messaggio al gruppo WebSocket dell'utente. Url rende la notifica cliccabile e reindirizza l'utente alla pagina specificata."""
+    url = str(url)  # Assicurati che l'URL sia una stringa, per evitare errore (__proxy__ is not JSON serializable) (- > reverse_lazy non restituisce una stringa ma un oggetto lazy __proxy__, che json.dumps / Channels non riesce a serializzare.) (cosi sia reverse che reverse lazy funzionano quando viene chiamata la funzione con url)
+    Notifica.objects.create(destinatario_id=user_id, testo=testo, url=url) # crea la notifica nel database
+
+    channel_layer = get_channel_layer()# ottieni il channel layer
+    async_to_sync(channel_layer.group_send)( #converti la funzione asincrona in sincrona per inviare il messaggio al gruppo
         f"notifiche_{user_id}",
-        {'type': 'notifica_message', 'testo': testo},
+        {'type': 'notifica_message', 'testo': testo, 'url': url},
     )
 
     
