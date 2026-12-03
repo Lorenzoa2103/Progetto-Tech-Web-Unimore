@@ -31,6 +31,11 @@ admin:
 python manage.py createsuperuser
 ```
 
+entrare nel pipenv shell:
+```shell
+pipenv shell
+```
+
 runserver:
 ```shell
 python manage.py runserver
