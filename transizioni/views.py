@@ -193,7 +193,7 @@ class RichiestaResoCreateView(LoginRequiredMixin, GroupRequiredMixin, CreateView
             and transazione.stato == 'ricevuto' 
             and transazione.data_ora_ricezione 
             and timezone.now() <= transazione.data_ora_ricezione + timedelta(days=14)
-            and not transazione.richiesta_reso.exists()):  # Controlla se esiste già una richiesta di reso per questa transazione
+            and not transazione.richieste_reso.exists()):  # Controlla se esiste già una richiesta di reso per questa transazione
 
             form.instance.transazione = transazione
             pacco = getattr(transazione, 'pacco', None)
