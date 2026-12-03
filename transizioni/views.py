@@ -13,67 +13,6 @@ from chat.consumers import invia_notifica
 from transizioni.models import Offerta, Recensione, RichiestaReso, Transazione, Pacco
 from .forms import OffertaForm, RecensioneForm, RichiestaResoForm
 
-@login_required
-@user_passes_test(lambda u: u.groups.filter(name='Registrati').exists()) #funziona lambda: ritorna u come utente filtrato
-def invia_offerta(request, articolo_pk):
-    articolo = get_object_or_404(Articolo, pk=articolo_pk)
-    if request.method == 'POST':
-        if articolo.stato_annuncio != 'Disponibile' or request.user.profilo == articolo.venditore:
-            raise RuntimeError("RunTimeError: articolo non disponibile o acquirente == venditore")
-
-        form = OffertaForm(articolo, request.POST)
-        if form.is_valid():
-            Offerta.objects.create( #crea l'entry nel db
-                articolo=articolo,
-                acquirente=request.user.profilo,
-                prezzo_offerta=form.cleaned_data['prezzo_offerta'],
-            )
-
-
-            invia_notifica(articolo.venditore.user.id, f"Nuova offerta per l'articolo '{articolo.titolo}' da {request.user.username}: {form.cleaned_data['prezzo_offerta']}€", url=reverse_lazy('catalogo:articolo_detail', kwargs={'pk': articolo.pk}))
-        return redirect('catalogo:articolo_detail', pk=articolo.pk)
-    else:
-        raise ValueError("Metodo non consentito. Utilizzare POST per inviare un'offerta.")
-
-
-
-@login_required
-@user_passes_test(lambda u: u.groups.filter(name='Registrati').exists())
-def gestisci_offerta(request, offerta_pk):
-    offerta = get_object_or_404(Offerta, pk=offerta_pk)
-    if request.method == 'POST':
-        if offerta.articolo.venditore != request.user.profilo or offerta.articolo.stato_annuncio != 'Disponibile':
-            raise RuntimeError("RunTimeError: articolo non disponibile o acquirente == venditore")
-
-        azione = request.POST.get('azione')
-        if azione == 'accettata':
-            # se esiste già un'offerta accettata per lo stesso articolo, redirecta l'utente alla pagina dell'articolo senza accettare l'offerta
-            if Offerta.objects.filter(articolo=offerta.articolo, stato='accettata').exists():
-                return redirect('catalogo:articolo_detail', pk=offerta.articolo.pk)
-
-            #accetta l'offerta e setta tutte le altre a "rifiutata"
-            offerta.stato = 'accettata'
-            Offerta.objects.filter(articolo=offerta.articolo, stato='in_attesa').exclude(pk=offerta.pk).update(stato='rifiutata') 
-
-            
-        if azione == 'rifiutata':
-            offerta.stato = 'rifiutata'
-            
-        if azione == 'controfferta':
-            offerta.prezzo_offerta = request.POST.get('prezzo_controfferta')
-            offerta.stato = 'controfferta'
-            
-        if azione == 'annullata': #se l'acquirente annulla l'offerta
-            offerta.stato = 'annullata'
-            
-        offerta.save()
-        invia_notifica(
-            offerta.acquirente.user.id,
-            f"La tua offerta di {offerta.prezzo_offerta}€ per '{offerta.articolo.titolo}' è stata {offerta.get_stato_display()}.",
-            url=reverse_lazy('catalogo:articolo_detail', kwargs={'pk': offerta.articolo.pk})
-        )
-        return redirect('catalogo:articolo_detail', pk=offerta.articolo.pk)
-
 
 
 @login_required
@@ -301,3 +240,83 @@ def staff_gestisci_reso(request, reso_pk):
 
             trans.delete() #rimuove la transazione dal db
         return redirect('transizioni:staff_dashboard')
+
+
+
+@login_required
+@user_passes_test(lambda u: u.groups.filter(name='Registrati').exists()) #funziona lambda: ritorna u come utente filtrato
+def invia_offerta(request, articolo_pk):
+    articolo = get_object_or_404(Articolo, pk=articolo_pk)
+    if request.method == 'POST':
+        if articolo.stato_annuncio != 'Disponibile' or request.user.profilo == articolo.venditore:
+            raise RuntimeError("RunTimeError: articolo non disponibile o acquirente == venditore")
+
+        form = OffertaForm(articolo, request.POST)
+        if form.is_valid():
+            Offerta.objects.create( #crea l'entry nel db
+                articolo=articolo,
+                acquirente=request.user.profilo,
+                prezzo_offerta=form.cleaned_data['prezzo_offerta'],
+            )
+
+
+            invia_notifica(articolo.venditore.user.id, f"Nuova offerta per l'articolo '{articolo.titolo}' da {request.user.username}: {form.cleaned_data['prezzo_offerta']}€", url=reverse_lazy('catalogo:articolo_detail', kwargs={'pk': articolo.pk}))
+        return redirect('catalogo:articolo_detail', pk=articolo.pk)
+    else:
+        raise ValueError("Metodo non consentito. Utilizzare POST per inviare un'offerta.")
+
+
+
+@login_required
+@user_passes_test(lambda u: u.groups.filter(name='Registrati').exists())
+def gestisci_offerta(request, offerta_pk):
+    offerta = get_object_or_404(Offerta, pk=offerta_pk)
+    if request.method == 'POST':
+        if offerta.articolo.venditore != request.user.profilo or offerta.articolo.stato_annuncio != 'Disponibile':
+            raise RuntimeError("RunTimeError: articolo non disponibile o acquirente == venditore")
+
+        azione = request.POST.get('azione')
+        if azione == 'accettata':
+            # se esiste già un'offerta accettata per lo stesso articolo, redirecta l'utente alla pagina dell'articolo senza accettare l'offerta
+            if Offerta.objects.filter(articolo=offerta.articolo, stato='accettata').exists():
+                return redirect('catalogo:articolo_detail', pk=offerta.articolo.pk)
+
+            #accetta l'offerta e setta tutte le altre a "rifiutata"
+            offerta.stato = 'accettata'
+            Offerta.objects.filter(articolo=offerta.articolo, stato='in_attesa').exclude(pk=offerta.pk).update(stato='rifiutata') 
+
+            
+        if azione == 'rifiutata':
+            offerta.stato = 'rifiutata'
+            
+        if azione == 'controfferta':
+            offerta.prezzo_offerta = request.POST.get('prezzo_controfferta')
+            offerta.stato = 'controfferta'
+            
+        if azione == 'annullata': #se l'acquirente annulla l'offerta
+            offerta.stato = 'annullata'
+            
+        offerta.save()
+        invia_notifica(
+            offerta.acquirente.user.id,
+            f"La tua offerta di {offerta.prezzo_offerta}€ per '{offerta.articolo.titolo}' è stata {offerta.get_stato_display()}.",
+            url=reverse_lazy('catalogo:articolo_detail', kwargs={'pk': offerta.articolo.pk})
+        )
+
+        # cosi quando clicco accetta/rifiuta da /trasizioni/offerte rimani nella stessa pagina
+        next_url = request.POST.get('next')
+        if next_url:
+            return redirect(next_url)
+        return redirect('catalogo:articolo_detail', pk=offerta.articolo.pk)
+
+
+
+@login_required
+@user_passes_test(lambda u: u.groups.filter(name='Registrati').exists())
+def gestione_offerte(request):
+    """Visualizza le offerte ricevute e inviate dall'utente loggato."""
+    profilo = request.user.profilo
+    offerte_ricevute = Offerta.objects.filter(articolo__venditore=profilo).select_related('articolo', 'acquirente__user').order_by('-pk')
+    offerte_inviate =  Offerta.objects.filter(acquirente= profilo).select_related('articolo', 'articolo__venditore__user').order_by('-pk')
+    return render(request, 'transizioni/offerte.html', {'offerte_ricevute' : offerte_ricevute,
+                                                        'offerte_inviate' : offerte_inviate})

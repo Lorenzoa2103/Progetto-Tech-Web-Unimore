@@ -13,5 +13,6 @@ urlpatterns = [
     path('recensione/<int:transazione_pk>/', views.RecensioneCreateView.as_view(), name='recensione_create'),
     path('staff/', views.StaffTransazioniListView.as_view(), name='staff_dashboard'),
     path('staff/transazione/<int:transazione_pk>/stato/', views.staff_aggiorna_stato, name='staff_aggiorna_stato'),
-    path('staff/reso/<int:reso_pk>/gestisci/', views.staff_gestisci_reso, name='staff_gestisci_reso')
+    path('staff/reso/<int:reso_pk>/gestisci/', views.staff_gestisci_reso, name='staff_gestisci_reso'),
+    path('offerte/', views.gestione_offerte, name='gestione_offerte'),
 ]
