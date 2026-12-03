@@ -9,6 +9,7 @@ channels = "*"
 django-crispy-forms = "*"
 crispy-bootstrap4 = "*"
 daphne = "*"
+pillow = "*"
 
 [dev-packages]
 
