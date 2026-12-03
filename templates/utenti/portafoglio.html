@@ -46,7 +46,7 @@
     <ul class="list-group mb-4">
         {% for r in resi %}
             <li class="list-group-item d-flex justify-content-between">
-                <span>{{ r.transazione.articolo.titolo }} — <small class="text-muted">{{ r.motivazione }}</small></span>
+                <span>{{ r.transazione.articolo.titolo }} — <small class="text-muted">{{ r.motivo }}</small></span>
                 <span class="badge badge-info">{{ r.get_valutazione_staff_display }}</span>
             </li>
         {% empty %}

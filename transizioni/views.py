@@ -9,9 +9,10 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 
 from catalogo.models import Articolo
 from catalogo.views import GroupRequiredMixin
-from chat.consumers import invia_notifica
+from chat.consumers import invia_notifica, crea_messaggio_sistema
 from transizioni.models import Offerta, Recensione, RichiestaReso, Transazione, Pacco
 from .forms import OffertaForm, RecensioneForm, RichiestaResoForm
+
 
 
 
@@ -47,6 +48,10 @@ def acquista_articolo(request, articolo_pk):
                                   venditore=articolo.venditore,
                                     prezzo_finale=prezzo_finale,
                                       stato='approvato')
+
+
+    crea_messaggio_sistema(articolo, request.user.profilo, 
+                           f"Articolo acquistato da {request.user.username} per {prezzo_finale}€.")
 
     #invia notifica al venditore dell'articolo che è stata effettuata una transazione
     invia_notifica(articolo.venditore.user.id, f"Nuova transazione per l'articolo '{articolo.titolo}' da {request.user.username}: {prezzo_finale}€", url=reverse_lazy('catalogo:articolo_detail', kwargs={'pk': articolo.pk})) 
@@ -85,6 +90,9 @@ def conferma_spedizione(request, transazione_pk):
     transazione.stato='spedito'
     transazione.save()
 
+    crea_messaggio_sistema(transazione.articolo, transazione.acquirente, 
+                           "Ricezione confermata dall'acquirente. Transazione completata.")
+
     return redirect('utenti:profilo')
 
 
@@ -106,6 +114,7 @@ def conferma_ricezione(request, transazione_pk):
     venditore.credito += transazione.prezzo_finale
     venditore.save()
 
+    crea_messaggio_sistema(transazione.articolo, transazione.acquirente,"Ricezione confermata dall'acquirente. Transazione completata.")
     return redirect('utenti:profilo')
 
 
@@ -171,7 +180,15 @@ class RichiestaResoCreateView(LoginRequiredMixin, GroupRequiredMixin, CreateView
                 raise RuntimeError("RunTimeError: non è possibile richiedere il reso. Nessun pacco associato alla transazione.")
         else: raise RuntimeError("RunTimeError: non è possibile richiedere il reso in questo momento.")
 
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        crea_messaggio_sistema(
+            self.object.transazione.articolo,
+            self.object.transazione.acquirente,
+            f"Richiesta di reso inviata: {self.object.motivo}"
+        )
+        return response
+
+    
 
 
 
@@ -223,6 +240,9 @@ def staff_gestisci_reso(request, reso_pk):
         reso.valutazione_staff = decisione
         reso.save()
 
+        crea_messaggio_sistema(reso.transazione.articolo, reso.transazione.acquirente, 
+                                           f"Richiesta di reso {decisione} dallo Staff.")
+        
         if decisione == 'approvata':
             articolo = reso.transazione.articolo  #fetch dell articolo associato alla transazione del reso
             articolo.stato_annuncio = 'Disponibile'
@@ -237,7 +257,8 @@ def staff_gestisci_reso(request, reso_pk):
                 trans.venditore.save()
             
             
-
+            
+            
             trans.delete() #rimuove la transazione dal db
         return redirect('transizioni:staff_dashboard')
 
@@ -258,6 +279,9 @@ def invia_offerta(request, articolo_pk):
                 acquirente=request.user.profilo,
                 prezzo_offerta=form.cleaned_data['prezzo_offerta'],
             )
+
+            crea_messaggio_sistema(articolo, request.user.profilo, 
+                                   f"Offerta inviata da {request.user.username}: {form.cleaned_data['prezzo_offerta']}€")
 
 
             invia_notifica(articolo.venditore.user.id, f"Nuova offerta per l'articolo '{articolo.titolo}' da {request.user.username}: {form.cleaned_data['prezzo_offerta']}€", url=reverse_lazy('catalogo:articolo_detail', kwargs={'pk': articolo.pk}))
@@ -297,6 +321,9 @@ def gestisci_offerta(request, offerta_pk):
             offerta.stato = 'annullata'
             
         offerta.save()
+
+        crea_messaggio_sistema(offerta.articolo, offerta.acquirente, 
+                               f"Offerta di {offerta.prezzo_offerta}€ {offerta.get_stato_display().lower()} dal venditore.")
         invia_notifica(
             offerta.acquirente.user.id,
             f"La tua offerta di {offerta.prezzo_offerta}€ per '{offerta.articolo.titolo}' è stata {offerta.get_stato_display()}.",

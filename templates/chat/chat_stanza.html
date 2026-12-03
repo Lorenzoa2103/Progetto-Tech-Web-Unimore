@@ -19,13 +19,26 @@
     </a>
     <div id="chatlog" class="border p-3 mb-3" style="max-height: 350px; overflow-y: auto;">
         {% for m in messaggi %}
-            <div class="media mb-2"><div class="media-body"><h6 class="mt-0">{{ m.mittente }}</h6><p class="mb-0">{{ m.testo }}</p></div></div>
-            {% empty %}
-            <p class="text-muted">Nessun messaggio ancora.</p>
+            {% if not m.mittente %}
+                <!-- Messaggio informativo di sistema -->
+                <div class="text-center my-2">
+                    <span class="badge badge-light border text-muted px-3 py-2 text-wrap" style="font-size: 0.85rem;">
+                        {{ m.testo }}
+                    </span>
+                </div>
+            {% else %}
+                <div class="media mb-2">
+                    <div class="media-body">
+                        <h6 class="mt-0">{{ m.mittente }}</h6>
+                        <p class="mb-0">{{ m.testo }}</p>
+                    </div>
+                </div>
+            {% endif %}
+        {% empty %}
+            <p id="chat-empty" class="text-muted">Nessun messaggio ancora.</p>
         {% endfor %}
-        
     </div>
-    <input type="text" id="chat-input" class="form-control mb-2">
+    <input type="text" id="chat-input" class="form-control mb-2" placeholder="Scrivi un messaggio...">
     <button id="send-btn" class="btn btn-primary">Invia</button>
 
     <script>
@@ -37,9 +50,17 @@
 
         ws.onmessage = function(e) {
             const data = JSON.parse(e.data);
+            const emptyMsg = document.getElementById('chat-empty');
+            if (emptyMsg) emptyMsg.remove();
+
             const div = document.createElement('div');
-            div.className = 'media mb-2';
-            div.innerHTML = `<div class="media-body"><h6 class="mt-0">${data.username}</h6><p class="mb-0">${data.message}</p></div>`;
+            if (data.is_system) {
+                div.className = 'text-center my-2';
+                div.innerHTML = `<span class="badge badge-light border text-muted px-3 py-2 text-wrap" style="font-size: 0.85rem;">${data.message}</span>`;
+            } else {
+                div.className = 'media mb-2';
+                div.innerHTML = `<div class="media-body"><h6 class="mt-0">${data.username}</h6><p class="mb-0">${data.message}</p></div>`;
+            }
             chatlog.appendChild(div);
             chatlog.scrollTop = chatlog.scrollHeight;
         };

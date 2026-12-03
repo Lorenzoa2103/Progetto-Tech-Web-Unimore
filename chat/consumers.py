@@ -101,4 +101,26 @@ def invia_notifica(user_id, testo, url=''):
         {'type': 'notifica_message', 'testo': testo, 'url': url},
     )
 
+
+#helper: crea o recupera la conversazzione, salva un  messaggio senza mittente e con due destinatari (acquirente e venditore) e invia la notifica a entrambi gli utenti
+def crea_messaggio_sistema(articolo, acquirente, testo):
+    """Salva un messaggio informativo di sistema (mittente=None) nella conversazione e lo invia live via WebSocket."""
+    conv, _ = Conversazione.objects.get_or_create(
+        articolo=articolo,
+        acquirente=acquirente,
+        defaults={'venditore': articolo.venditore},
+    )
+    Messaggio.objects.create(
+        conversazione=conv,
+        articolo=articolo,
+        mittente=None,
+        destinatario=None,
+        testo=testo,
+    )
+    channel_layer = get_channel_layer()
+    async_to_sync(channel_layer.group_send)(
+        f'chat_{conv.pk}',
+        {'type': 'chat_message', 'username': '', 'message': testo, 'is_system': True},
+    )
+
     
