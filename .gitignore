@@ -224,6 +224,4 @@ __marimo__/
 
 
 .vscode/
-Pipfile
-Pipfile.lock
 .docs/
