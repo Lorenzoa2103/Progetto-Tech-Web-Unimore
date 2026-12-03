@@ -1,0 +1,28 @@
+{% extends "basebs.html" %}
+
+{% block title %}Preferiti {% endblock %}
+
+{% block content %}
+    <h1>Lista Articoli preferiti</h1>
+    {% if articoli %}
+        <div class="row">
+            {% for articolo in articoli %}
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        {% if articolo.immagini_articolo.all %}
+                            <img src="{{ articolo.immagini_articolo.first.immagine.url }}" class="card-img-top" alt="Immagine articolo" style="max-height: 200px; object-fit: cover;">
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title">{{ articolo.titolo }}</h5>
+                            <p class="card-text">{{ articolo.prezzo }} €</p>
+                            <a href="{% url 'catalogo:articolo_detail' articolo.pk %}" class="btn btn-primary">Visualizza</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>Non hai ancora aggiunto articoli ai preferiti.</p>
+    {% endif %}
+{% endblock %}
+

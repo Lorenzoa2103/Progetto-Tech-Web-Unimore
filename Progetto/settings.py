@@ -31,6 +31,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -38,12 +39,12 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'crispy_forms',
+    'crispy_bootstrap4',
     'channels',
     'catalogo',
     'chat',
     'utenti',
     'transizioni',
-    'api',
 ]
 
 MIDDLEWARE = [
@@ -68,6 +69,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'chat.context_processors.navigazione_context',
             ],
         },
     },
@@ -75,6 +77,15 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'Progetto.wsgi.application'
 
+
+"""
+(InMemoryChannelLayer): gestisce le stanze (gruppi) con group_add, group_discard e group_send per spedire un messaggio in broadcast a tutti 
+i client nella stanza senza polling.
+"""
+ASGI_APPLICATION = 'Progetto.asgi.application'
+CHANNEL_LAYERS = {
+    "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"},
+}
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
@@ -136,3 +147,7 @@ MAILERS = {
 
 
 CRISPY_TEMPLATE_PACK = 'bootstrap4'
+CRISPY_ALLOWED_TEMPLATE_PACKS = 'bootstrap4'
+
+LOGIN_REDIRECT_URL = 'utenti:profilo'
+LOGIN_URL = 'login'

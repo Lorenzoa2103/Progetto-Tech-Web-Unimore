@@ -1,0 +1,45 @@
+{% extends "basebs.html" %}
+
+
+{% block title %}Vetrina Utente{% endblock %}
+
+{% block content %}
+
+    <h1>Vetrina di {{ object.user.username }}</h1>
+    {% if object.foto_profilo %}
+        <img src="{{ object.foto_profilo.url }}" class="img-thumbnail mb-3" style="max-width: 200px; max-height: 200px;">
+    {% endif %}
+    <h4>Biografia:</h4>
+    <h5>{{ object.bio }}</h5>
+
+    <h3>Articoli in vendita:</h3>
+    <ul>
+        {% for articolo in articoli_in_vendita %}
+            <li><a href="{% url 'catalogo:articolo_detail' articolo.pk %}">{{ articolo.titolo }}</a></li>
+        {% empty %}
+            <li>Nessun articolo disponibile.</li>
+        {% endfor %}
+    </ul>
+
+    
+    
+    <h5>Recensioni:</h5>
+    <p>totale recensioni: {{ totale_recensioni }}  |  media recensioni: {{ media_voti|floatformat:1 }} / 5</p>
+    {% if user.is_authenticated %}
+        <ul>
+            {% for r in recensioni %}
+                <li>
+                    <strong>{{ r.autore }}</strong> — Voto: <strong>{{ r.voto }}/5</strong>
+                    <small class="text-muted">({{ r.data_ora_recensione|date:"d/m/Y H:i" }})</small>
+                    {% if r.commento %}<p class="mb-1">"{{ r.commento }}"</p>{% endif %}
+                </li>
+            {% empty %}
+                <li>Nessuna recensione disponibile.</li>
+        {% endfor %}
+        </ul>
+    {% else %} 
+        <p>Devi effettuare il login per vedere le recensioni.</p>
+    {% endif %}
+
+{% endblock %}
+

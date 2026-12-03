@@ -1,0 +1,125 @@
+{% load static %}
+<!-- Navbar -->
+<!-- barra fissa in alto con brand/logo a sx (link a home) e a dx Accedi/Registrati se anonimo, oppure campanella notifiche + Logout se loggato.-->
+<!-- in fondo: tutto il JS/AJAX/Websocket delle notifiche:
+ - notif-btn (click): se ci sono non lette (badge), manda POST AJAX a chat:segna_notifiche_lette e azzera/nasconde il badge.
+ - notifSocket.onmessage: quando arriva una notifica real-time, incrementa il badge, 
+    inserisce il nuovo item in cima al dropdown (prepend) e mostra un toast in basso a destra che sparisce dopo 5 secondi.
+-->
+
+<!-- NAVBAR GLOBALE + CAMPANELLA NOTIFICHE (HTML + JS/AJAX/WebSocket tutto qui) -->
+<nav class="navbar navbar-expand navbar-light bg-white border-bottom sticky-top shadow-sm px-3">
+    <!-- a sinistra: Logo cliccabile verso home -->
+    <a class="navbar-brand font-weight-bold text-primary" href="{% url 'home' %}">
+        Mercato C2C
+    </a>
+
+    <!-- dxestra: login / registrazione o campanella + Logout -->
+    <div class="ml-auto d-flex align-items-center">
+        {% if user.is_authenticated %}
+            <!-- estensione Campanella Notifiche -->
+            <div class="dropdown mr-3">
+                <button id="notif-btn" class="btn btn-light position-relative" type="button"
+                        data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Notifiche">
+                    <!-- Icona campanella -->
+                    <img src="{% static 'assets/bell.svg' %}" alt="Notifiche" width="20" height="20">
+                    <!-- Badge overlay rosso: nascosto se 0 -->
+                    <span id="notif-badge"
+                          class="badge badge-danger position-absolute {% if notifiche_non_lette == 0 %}d-none{% endif %}"
+                          style="top: -4px; right: -4px; border-radius: 50%; font-size: 0.7rem;">
+                        {{ notifiche_non_lette }}
+                    </span>
+                </button>
+
+                <!-- Tendina con ultime 20 notifiche scrollabili -->
+                <div class="dropdown-menu dropdown-menu-right p-0 shadow" style="width: 320px;">
+                    <div class="dropdown-header bg-light font-weight-bold border-bottom">Notifiche</div>
+                    <div id="notif-list" style="max-height: 300px; overflow-y: auto;">
+                        {% for n in notifiche_utente %}
+                            {% if n.url %}
+                                <a href="{{ n.url }}" class="dropdown-item text-wrap border-bottom py-2 {% if not n.letta %}bg-light font-weight-bold{% endif %}">
+                                    <div>{{ n.testo }}</div>
+                                    <small class="text-muted">{{ n.timestamp|date:"d/m H:i" }}</small>
+                                </a>
+                            {% else %}
+                                <div class="dropdown-item text-wrap border-bottom py-2 {% if not n.letta %}bg-light font-weight-bold{% endif %}">
+                                    <div>{{ n.testo }}</div>
+                                    <small class="text-muted">{{ n.timestamp|date:"d/m H:i" }}</small>
+                                </div>
+                            {% endif %}
+                        {% empty %}
+                            <div id="notif-empty" class="dropdown-item text-muted text-center py-3">Nessuna notifica.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pulsante Logout -->
+            <form method="post" action="{% url 'utenti:logout' %}" class="mb-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Logout</button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm mr-2">Accedi</a>
+            <a href="{% url 'utenti:register' %}" class="btn btn-primary btn-sm">Registrati</a>
+        {% endif %}
+    </div>
+</nav>
+
+{% if user.is_authenticated %}
+    <!-- Contenitore Toast live (in basso a destra) -->
+    <div id="notif-toast-box" style="position: fixed; bottom: 20px; right: 20px; z-index: 1080; width: 320px;"></div>
+
+    <script>
+        const notifBtn = document.getElementById('notif-btn');
+        const notifBadge = document.getElementById('notif-badge');
+        const notifList = document.getElementById('notif-list');
+        const toastBox = document.getElementById('notif-toast-box');
+
+        // 1. Apertura campanella -> AJAX POST per segnare come lette e azzerare badge
+        notifBtn.addEventListener('click', function() {
+            if (!notifBadge.classList.contains('d-none')) {
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', '{% url "chat:segna_notifiche_lette" %}', true);
+                xhr.setRequestHeader('X-CSRFToken', '{{ csrf_token }}');
+                xhr.onload = function() {
+                    if (xhr.status === 200) {
+                        notifBadge.textContent = '0';
+                        notifBadge.classList.add('d-none');
+                    }
+                };
+                xhr.send();
+            }
+        });
+
+        // 2. WebSocket live -> incrementa badge, inserisce in cima alla tendina e mostra toast
+        const notifSocket = new WebSocket('ws://' + window.location.host + '/ws/notifiche/');
+        notifSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+
+            // Aggiorna badge numerico
+            const count = parseInt(notifBadge.textContent || '0', 10) + 1;
+            notifBadge.textContent = count;
+            notifBadge.classList.remove('d-none');
+
+            // Rimuovi eventuale messaggio "Nessuna notifica."
+            const emptyMsg = document.getElementById('notif-empty');
+            if (emptyMsg) emptyMsg.remove();
+
+            // Aggiungi nuova notifica in cima alla tendina
+            const item = document.createElement(data.url ? 'a' : 'div');
+            if (data.url) item.href = data.url;
+            item.className = 'dropdown-item text-wrap border-bottom py-2 bg-light font-weight-bold';
+            item.innerHTML = `<div>${data.testo}</div><small class="text-muted">Adesso</small>`;
+            notifList.prepend(item);
+
+            // Mostra toast temporaneo (sparisce dopo 5s)
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-info alert-dismissible fade show shadow';
+            const body = data.url ? `<a href="${data.url}" class="alert-link">${data.testo}</a>` : data.testo;
+            toast.innerHTML = body + '<button type="button" class="close" data-dismiss="alert">&times;</button>';
+            toastBox.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        };
+    </script>
+{% endif %}

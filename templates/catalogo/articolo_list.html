@@ -1,0 +1,138 @@
+{% extends "basebs.html" %}
+{% load crispy_forms_tags %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    <h1>Lista Articoli {% if solo_miei %} - I Miei Articoli{% endif %}</h1>
+    
+    <!-- Bottone per mostrare/nascondere i filtri e la ricerca, il bottone non compare se form non c'è (nel caso della lista articoli dell'utente) -->
+     {% if form %}
+     <button class="btn btn-outline-primary mb-3" type="button" data-toggle="collapse" data-target="#filtriCollapse">
+        Filtri e Ricerca
+    </button>
+     {% endif %}
+    
+
+    <div class="collapse mb-4" id="filtriCollapse">
+        <div class="card card-body">
+            <form method="get">
+                {{ form|crispy }}
+                    <ul id="suggerimenti" class="list-group mb-3"></ul>
+                <button type="submit" class="btn btn-primary">Applica filtri</button>
+                <a href="{% url 'catalogo:articolo_list' %}" class="btn btn-outline-secondary">Reset</a>
+            </form>
+        </div>
+    </div>
+
+
+
+
+    <!-- SEZIONE ARTICOLI -->
+    <div class="row">
+        {% for articolo in articoli %}
+            <div class="col-md-4 mb-4">
+                <!-- Card per ogni articolo -->
+                <div class="card h-100 shadow-sm">
+
+                    {% if articolo.immagini_articolo.first %}
+                    <!-- immagine dell'articolo (solo la prima)-->
+                        <div class="position-relative">
+                            {% if articolo.immagini_articolo.first %}
+                                <img src="{{ articolo.immagini_articolo.first.immagine.url }}"
+                                    class="card-img-top" alt="{{ articolo.titolo }}"
+                                    style="height: 220px; object-fit: cover;">
+                            {% endif %}
+                            {% include "catalogo/fav_overlay_btn.html" %} <!-- CUORE per aggiungere/rimuovere un articolo dai preferiti -->
+                        </div>
+                    {% endif %}
+                    <!-- Corpo della card con titolo, prezzo, stato usura e descrizione -->
+                    <div class="card-body">
+                        <h5 class="card-title"><a href="{% url 'catalogo:articolo_detail' articolo.pk %}">
+                            {{ articolo.titolo }} 
+                            {% if  articolo.stato_annuncio != 'Disponibile' %}({{ articolo.stato_annuncio}}){% endif %}
+                            </a>
+                        </h5>
+                        <p class="font-weight-bold mb-1">
+                        {% if articolo.prezzo_scontato %}
+                            <del class="text-danger mr-2">{{ articolo.prezzo }} €</del>
+                            <span class="text-success">{{ articolo.prezzo_scontato }} €</span>
+                        {% else %}
+                            <span class="text-success">{{ articolo.prezzo }} €</span>
+                        {% endif %}
+                        </p>
+                        <span class="badge badge-info mb-2">{{ articolo.stato_usura }}</span>
+                        <p class="card-text text-muted small">{{ articolo.descrizione|truncatewords:15 }}</p>
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+                        <small class="text-muted">di <a href="{% url 'utenti:vetrina' articolo.venditore.pk %}">{{ articolo.venditore }}</a></small>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <p class="col-12">Nessun articolo disponibile.</p>
+        {% endfor %}
+    </div>
+
+
+    <!-- Script per autocompletamento -->
+    <script>
+        const searchInput = document.getElementById('id_q');
+        const suggerimenti = document.getElementById('suggerimenti');
+
+        if(searchInput){
+            
+            searchInput.addEventListener('keyup', function() {
+                const xhr = new XMLHttpRequest();
+                xhr.open('GET', "{% url 'catalogo:autocomplete' %}?q=" + encodeURIComponent(this.value), true); //true = ASINCRONO
+            
+                // gestione della risposta
+                xhr.onload = function(){
+                    if (xhr.status == 200){
+                        const data = JSON.parse(xhr.responseText); //Converti la stringa JSON in oggetto JS
+                        
+                        //Aggiorna l'HTML con DOM manipulation
+                        suggerimenti.innerHTML = '';
+                        data.risultati.forEach(function(item){
+                            const li = document.createElement('li');
+                            li.className = 'list-group-item';
+
+                            const a = document.createElement('a');
+                            a.href = item.url;
+                            a.textContent = item.titolo + ' - ' + item.prezzo + ' €';
+
+                            li.appendChild(a);
+                            suggerimenti.appendChild(li);
+                            searchInput.parentNode.appendChild(suggerimenti);
+                        });
+                    }
+                };
+                xhr.send();
+            });
+        }
+        
+    </script>
+    {% if categorie_config %}
+        <!-- Script per aggiornare i campi in base alla categoria selezionata -->
+        {% include "catalogo/campi_categoria_js.html" %}
+    {% endif %}
+
+    <!-- script per il toggle dei preferiti -->
+    <script>
+        document.querySelectorAll('.fav-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', btn.dataset.url, true);
+                xhr.setRequestHeader('X-CSRFToken', '{{ csrf_token }}');
+                xhr.onload = function() {
+                    if (xhr.status === 200) {
+                        const data = JSON.parse(xhr.responseText);
+                        btn.querySelector('.fav-icon').setAttribute('fill', data.is_preferito ? '#dc3545' : 'none');
+                        btn.querySelector('.fav-count').textContent = data.totale;
+                    }
+                };
+                xhr.send();
+            });
+        });
+    </script>
+{% endblock %}
+

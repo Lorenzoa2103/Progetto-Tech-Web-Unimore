@@ -1,0 +1,159 @@
+{% extends "basebs.html" %}
+{% load crispy_forms_tags %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    {% for img in immagini  %}
+        <img src="{{ img.immagine.url }}" alt="Immagine articolo" class="img-fluid mb-3" style="max-height: 400px; object-fit: cover;">
+    {% endfor %}
+    <h1>
+        {{ articolo.titolo }} {% if articolo.stato_annuncio != 'Disponibile' %} ( {{ articolo.stato_annuncio }} ){% endif %}
+        
+
+        <!-- Pulsante per aggiungere/rimuovere dai preferiti -->
+        {% if is_registrati_group and articolo.venditore.user != user %}
+            <button type="button" id="fav-btn" class="btn btn-link p-0 ml-2 align-baseline" style="text-decoration: none;" aria-label="Preferiti">
+                <svg id="fav-icon" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24"
+                     fill="{% if articolo in user.profilo.preferiti.all %}#dc3545{% else %}none{% endif %}"
+                     stroke="#dc3545" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+                <span id="fav-count" class="text-dark" style="font-size: 1rem;">({{ articolo.preferiti.count }})</span>
+            </button>
+        {% endif %}
+
+    </h1>
+    
+    <div class="d-flex align-items-center mb-1">
+        {% if offerta_accettata %}
+            <del class="text-danger h5 mr-2 mb-0">{{ articolo.prezzo }} €</del>
+            <span class="font-weight-bold text-success h4 mb-0">{{ offerta_accettata.prezzo_offerta }} €</span>
+        {% else %}
+            <span class="font-weight-bold text-success h4 mb-0">{{ articolo.prezzo }} €</span>
+        {% endif %}
+        {% if is_registrati_group and articolo.venditore.user != user and articolo.stato_annuncio == 'Disponibile' %}
+        <form id="acquista-form" class="mb-0 ml-5" method="post" action="{% url 'transizioni:acquista_articolo' articolo.pk %}" align="right">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Acquista ora</button>
+        </form>
+        {% endif %}
+    </div>
+    <span class="badge badge-info mb-2">{{ articolo.stato_usura }}</span>
+    
+    
+    <p>
+        <h5>Descrizione</h5>
+        {{ articolo.descrizione }}  
+    </p>
+    <p class="text-muted small">di <a href="{% url 'utenti:vetrina' articolo.venditore.pk %}">{{ articolo.venditore }}</a> - 
+        {% if media_venditore %}
+            <span class="badge badge-secondary">{{ media_venditore }}</span>
+        {% else %}Nessuna recensione
+        {% endif %}
+    </p>
+    <p>Categoria: {{ articolo.categoria }}</p>
+    {% if articolo.marca %}
+        <p>Marca: {{ articolo.marca }}</p>
+    {% endif %}
+    {% if articolo.taglia %}
+        <p>Taglia: {{ articolo.taglia }}</p>
+    {% endif %}
+    <p>
+        <!-- Form per l'invio dell'offerta -->
+        {% if is_registrati_group and articolo.venditore.user != user and articolo.stato_annuncio == 'Disponibile' %}
+            <div class="card card-body my-3">
+                <h5>Fai un offerta al ribasso</h5>
+                <form id="offerta-form" method='POST' action="{%url 'transizioni:invia_offerta' articolo.pk%}">
+                    {% csrf_token %}
+                    <input type="text" id="prezzo_offerta" name="prezzo_offerta" class="form-control mb-2" placeholder="Inserisci un prezzo inferiore a {{ articolo.prezzo }} €">
+                    <small id="offerta-errore" class="text-danger d-block mb-2"></small>
+                    <button type="submit" class="btn btn-success">Invia offerta</button>
+                </form>
+            </div>
+        {% endif %}
+
+        <!-- Gestione delle offerte se l'utente è il venditore-->
+        {% if user.is_authenticated and articolo.venditore.user == user %}
+            <div class="my-3">
+                <h5>Offerte ricevute per l'articolo "{{articolo.titolo}}":</h5>
+                {% for off in articolo.offerte.all %}
+                    <div class="border p-2 mb-2 d-flex justify-content-between align-items-center">
+                        <span>{{ off.acquirente }} offre <strong>{{ off.prezzo_offerta }} €</strong> ({{ off.get_stato_display }})</span>
+                        {% if off.stato == 'in_attesa' %}
+                            <form method="post" action="{% url 'transizioni:gestisci_offerta' off.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" name="azione" value="accettata" class="btn btn-sm btn-success">Accetta</button>
+                                <button type="submit" name="azione" value="rifiutata" class="btn btn-sm btn-danger">Rifiuta</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="text-muted">Nessuna offerta ricevuta.</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+    </p>
+
+    <!-- Pulsanti per modificare o eliminare l'articolo se l'utente è il venditore -->
+    {% if user.is_authenticated and articolo.venditore.user == user %}
+        <a href="{% url 'catalogo:articolo_update' articolo.pk %}" class="btn btn-primary">Modifica</a>
+        <a href="{% url 'catalogo:articolo_delete' articolo.pk %}" class="btn btn-danger">Elimina</a>
+    {% endif %}
+    <a href="{% url 'catalogo:articolo_list' %}" class="btn btn-outline-secondary">Torna alla lista</a>
+
+    <!-- Sezione chat -->
+    {% if is_registrati_group %}       
+        {% if articolo.venditore == user.profilo %}
+        <a href="{% url 'chat:chat_list' %}" class="btn btn-info">Chatta con gli acquirenti</a> 
+        {% else %}
+        <a href="{% url 'chat:avvia_chat' articolo.pk %}" class="btn btn-info">Chatta con il venditore</a>
+        {% endif %}
+    {% endif %}
+    
+
+    <!-- script per il toggle dei preferiti + validazione offerte -->
+    <script>
+    /**script per toggle preferiti**/
+    const favBtn = document.getElementById('fav-btn');
+    if (favBtn) {
+        favBtn.addEventListener('click', function() {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '{% url "catalogo:toggle_preferito" articolo.pk %}', true);
+            xhr.setRequestHeader('X-CSRFToken', '{{ csrf_token }}');
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    const data = JSON.parse(xhr.responseText);
+                    document.getElementById('fav-icon').setAttribute('fill', data.is_preferito ? '#dc3545' : 'none');
+                    document.getElementById('fav-count').textContent = ' (' + data.totale + ')';
+                }
+            };
+            xhr.send();
+        });
+    }
+
+    /**script per toggle preferiti**/
+    const offertaForm = document.getElementById('offerta-form');
+    const offertaInput = document.getElementById('prezzo_offerta');
+    const offertaErr = document.getElementById('offerta-errore');
+    const prezzoBase = parseFloat('{{ articolo.prezzo }}'.replace(',', '.')); // Converti in numero
+    const rePrezzo = /^\d+(\.\d{1,2})?$/; // Regex per validare il prezzo
+
+    function validaOfferta() {
+        const val = offertaInput.value.trim();
+        if (!rePrezzo.test(val) || parseFloat(val) <= 0 || parseFloat(val) >= prezzoBase) {
+            offertaErr.textContent = "Inserisci un importo valido inferiore a " + prezzoBase + " €.";
+            return false;
+        }
+        offertaErr.textContent = "";
+        return true;
+    }
+
+    if (offertaForm) {
+        offertaInput.addEventListener('keyup', validaOfferta);
+        offertaForm.addEventListener('submit', function(e) {
+            if (!validaOfferta()) e.preventDefault();
+        });
+    }
+    </script>
+{% endblock %}

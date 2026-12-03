@@ -1,0 +1,14 @@
+{% load static %}
+{% comment %}Footer: Contiene link rapidi + Admin Login + info progetto UNIMORE.{% endcomment %}
+<!-- FOOTER GLOBALE (incluso una sola volta in basebs.html) -->
+<footer class="container-fluid bg-light border-top text-center py-3 mt-auto">
+    <div class="mb-2">
+        <a href="{% url 'home' %}" class="mx-2 text-secondary">Home</a> |
+        <a href="{% url 'catalogo:articolo_list' %}" class="mx-2 text-secondary">Catalogo</a> |
+        {% if is_staff_group %}
+            <a href="{% url 'transizioni:staff_dashboard' %}" class="mx-2 text-primary font-weight-bold">Staff Dashboard</a> |
+        {% endif %}
+        <a href="{% url 'admin:login' %}" class="btn btn-sm btn-outline-dark ml-2">Admin Login</a>
+    </div>
+    <small class="text-muted">Mercato C2C — Progetto Tecnologie Web (UNIMORE)</small>
+</footer>

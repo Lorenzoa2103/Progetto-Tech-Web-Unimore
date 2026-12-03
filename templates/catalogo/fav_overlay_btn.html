@@ -1,0 +1,20 @@
+<!-- Bottone per aggiungere/rimuovere un articolo dai preferiti 
+    USATO IN: 
+    - catalogo/articolo_list.html (nella card di ogni articolo)
+    - catalogo/articolo.html    (nella card dell'articolo aprendolo dalla lista)
+-->
+
+{% if user.is_authenticated and articolo.venditore.user != user %}
+    <button type="button"
+            class="fav-btn btn btn-light btn-sm d-flex align-items-center shadow-sm"
+            data-url="{% url 'catalogo:toggle_preferito' articolo.pk %}"
+            style="position: absolute; top: 8px; right: 8px; border-radius: 20px; background: rgba(255,255,255,0.9);"
+            aria-label="Preferiti">
+        <svg class="fav-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+             fill="{% if articolo in user.profilo.preferiti.all %}#dc3545{% else %}none{% endif %}"
+             stroke="#dc3545" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+        <span class="fav-count text-dark ml-1 small">{{ articolo.preferiti.count }}</span>
+    </button>
+{% endif %}

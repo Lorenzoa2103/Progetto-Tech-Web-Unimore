@@ -1,0 +1,71 @@
+{% extends "basebs.html" %}
+{% block title %}Staff Dashboard{% endblock %}
+
+{% block content %}
+    <h1>Staff Dashboard — {{ user.username }}</h1>
+
+    <h3 class="mt-4">Transazioni</h3>
+    <table class="table table-striped table-sm">
+        <thead>
+            <tr><th>Articolo</th><th>Acquirente</th><th>Venditore</th><th>Prezzo</th><th>Tracking</th><th>Peso pacco</th><th>Stato</th><th>Aggiorna</th></tr>
+        </thead>
+        <tbody>
+            {% for t in transazioni %}
+                <tr>
+                    <td>{{ t.articolo.titolo }}</td>
+                    <td>{{ t.acquirente }}</td>
+                    <td>{{ t.venditore }}</td>
+                    <td>{{ t.prezzo_finale }} €</td>
+                    <td>{{ t.codice_tracciamento|default:"-" }}</td>
+                    <td>{% if t.pacco %}{{ t.pacco.peso }} kg{% else %}-{% endif %}</td>
+                    <td>{{ t.get_stato_display }}</td>
+                    <td>
+                        <form method="post" action="{% url 'transizioni:staff_aggiorna_stato' t.pk %}" class="form-inline">
+                            {% csrf_token %}
+                            <select name="stato" class="form-control form-control-sm mr-1">
+                                <option value="approvato" {% if t.stato == 'approvato' %}selected{% endif %}>Approvato</option>
+                                <option value="spedito" {% if t.stato == 'spedito' %}selected{% endif %}>Spedito</option>
+                                <option value="ricevuto" {% if t.stato == 'ricevuto' %}selected{% endif %}>Ricevuto</option>
+                                <option value="annullato" {% if t.stato == 'annullato' %}selected{% endif %}>Annullato</option>
+                                <option value="reso" {% if t.stato == 'reso' %}selected{% endif %}>Reso</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary">Salva</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="8">Nessuna transazione presente.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h3 class="mt-4">Richieste di Reso</h3>
+    <table class="table table-striped table-sm">
+        <thead>
+            <tr><th>Articolo</th><th>Motivo</th><th>Peso pacco</th><th>Valutazione</th><th>Azione</th></tr>
+        </thead>
+        <tbody>
+            {% for r in richieste_reso %}
+                <tr>
+                    <td>{{ r.transazione.articolo.titolo }}</td>
+                    <td>{{ r.motivo }}</td>
+                    <td>{% if r.pacco %}{{ r.pacco.peso }} kg{% else %}-{% endif %}</td>
+                    <td>{{ r.get_valutazione_staff_display }}</td>
+                    <td>
+                        {% if r.valutazione_staff == 'in_attesa' %}
+                            <form method="post" action="{% url 'transizioni:staff_gestisci_reso' r.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" name="valutazione_staff" value="approvata" class="btn btn-sm btn-success">Approva</button>
+                                <button type="submit" name="valutazione_staff" value="rifiutata" class="btn btn-sm btn-danger">Rifiuta</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5">Nessuna richiesta di reso.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}
+
+

@@ -1,0 +1,120 @@
+{% extends "basebs.html" %}
+<!--
+    TEMPLATE: transizioni/offerte.html
+    SCOPO: Pagina unificata per la gestione delle offerte dell'utente loggato (gruppo Registrati).
+    CONTENUTO:
+      - Tab "Offerte ricevute" (ruolo venditore): mostra le proposte ricevute sui propri articoli
+        con pulsanti Accetta / Rifiuta per quelle in attesa su articoli ancora disponibili.
+      - Tab "Offerte inviate" (ruolo acquirente): mostra lo storico delle proprie offerte
+        con pulsante diretto "Acquista ora" quando l'offerta è stata accettata.
+    VISTA ASSOCIATA: transizioni.views.gestione_offerte (URL: transizioni:gestione_offerte)
+-->
+
+{% block title %}Gestione Offerte{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Gestione Offerte</h1>
+
+    <!-- Navigazione a tab Bootstrap 4 tra offerte ricevute e inviate -->
+    <ul class="nav nav-tabs mb-4" id="offerteTabs" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" id="ricevute-tab" data-toggle="tab" href="#ricevute" role="tab">
+                Offerte ricevute <span class="badge badge-secondary ml-1">{{ offerte_ricevute|length }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="inviate-tab" data-toggle="tab" href="#inviate" role="tab">
+                Offerte inviate <span class="badge badge-secondary ml-1">{{ offerte_inviate|length }}</span>
+            </a>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="offerteTabsContent">
+
+        <!-- SEZIONE 1: Offerte ricevute (come venditore) -->
+        <div class="tab-pane fade show active" id="ricevute" role="tabpanel">
+            {% for off in offerte_ricevute %}
+                <div class="card mb-3 shadow-sm">
+                    <div class="card-body d-flex justify-content-between align-items-center flex-wrap">
+                        <div>
+                            <h5 class="mb-1">
+                                <a href="{% url 'catalogo:articolo_detail' off.articolo.pk %}">{{ off.articolo.titolo }}</a>
+                            </h5>
+                            <p class="mb-1">
+                                Acquirente:
+                                <a href="{% url 'utenti:vetrina' off.acquirente.pk %}">{{ off.acquirente }}</a>
+                            </p>
+                            <p class="mb-0">
+                                Offerta: <strong class="text-success">{{ off.prezzo_offerta }} €</strong>
+                                <small class="text-muted">(prezzo iniziale: {{ off.articolo.prezzo }} €)</small>
+                            </p>
+                        </div>
+
+                        <!-- Stato offerta e azioni venditore (solo se in_attesa e articolo disponibile) -->
+                        <div class="mt-2 mt-md-0 text-md-right">
+                            <span class="badge {% if off.stato == 'accettata' %}badge-success{% elif off.stato == 'rifiutata' or off.stato == 'annullata' %}badge-danger{% else %}badge-warning{% endif %} mb-2 d-inline-block">
+                                {{ off.get_stato_display }}
+                            </span>
+                            {% if off.stato == 'in_attesa' and off.articolo.stato_annuncio == 'Disponibile' %}
+                                <div>
+                                    <form method="post" action="{% url 'transizioni:gestisci_offerta' off.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <!-- Redirect alla stessa pagina dopo l'azione -->
+                                        <input type="hidden" name="next" value="{% url 'transizioni:gestione_offerte' %}">
+                                        <button type="submit" name="azione" value="accettata" class="btn btn-sm btn-success">Accetta</button>
+                                        <button type="submit" name="azione" value="rifiutata" class="btn btn-sm btn-danger">Rifiuta</button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted">Non hai ancora ricevuto alcuna offerta.</p>
+            {% endfor %}
+        </div>
+
+        <!-- SEZIONE 2: Offerte inviate (come acquirente) -->
+        <div class="tab-pane fade" id="inviate" role="tabpanel">
+            {% for off in offerte_inviate %}
+                <div class="card mb-3 shadow-sm">
+                    <div class="card-body d-flex justify-content-between align-items-center flex-wrap">
+                        <div>
+                            <h5 class="mb-1">
+                                <a href="{% url 'catalogo:articolo_detail' off.articolo.pk %}">{{ off.articolo.titolo }}</a>
+                            </h5>
+                            <p class="mb-1">
+                                Venditore:
+                                <a href="{% url 'utenti:vetrina' off.articolo.venditore.pk %}">{{ off.articolo.venditore }}</a>
+                            </p>
+                            <p class="mb-0">
+                                Tua offerta: <strong class="text-success">{{ off.prezzo_offerta }} €</strong>
+                                <small class="text-muted">(prezzo iniziale: {{ off.articolo.prezzo }} €)</small>
+                            </p>
+                        </div>
+
+                        <!-- Stato offerta e bottone acquisto diretto se accettata -->
+                        <div class="mt-2 mt-md-0 text-md-right">
+                            <span class="badge {% if off.stato == 'accettata' %}badge-success{% elif off.stato == 'rifiutata' or off.stato == 'annullata' %}badge-danger{% else %}badge-warning{% endif %} mb-2 d-inline-block">
+                                {{ off.get_stato_display }}
+                            </span>
+                            {% if off.stato == 'accettata' and off.articolo.stato_annuncio == 'Disponibile' %}
+                                <div>
+                                    <form method="post" action="{% url 'transizioni:acquista_articolo' off.articolo.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-primary">Acquista a {{ off.prezzo_offerta }} €</button>
+                                    </form>
+                                </div>
+                            {% elif off.articolo.stato_annuncio != 'Disponibile' %}
+                                <div><small class="text-muted">Articolo {{ off.articolo.stato_annuncio }}</small></div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted">Non hai ancora inviato alcuna offerta.</p>
+            {% endfor %}
+        </div>
+
+    </div>
+{% endblock %}

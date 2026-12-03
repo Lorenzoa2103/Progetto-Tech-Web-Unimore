@@ -1,0 +1,82 @@
+{% extends "basebs.html" %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block header %}
+    
+{% endblock %}
+
+{% block content %}
+    <h1>Pubblica Articolo</h1>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form|crispy }} <!-- Utilizzo di crispy_forms per il rendering del form con Bootstrap -->
+
+        <!-- Sezione per il caricamento delle immagini -->
+         <label>Immagini (min 1, max 5)</label>
+        <div id="immagini-wrapper" class="d-flex flex-wrap align-items-center mb-3">
+
+            <!-- Mostra le immagini già caricate se l'oggetto esiste (task MODIFICA) -->
+            {% if object %}
+                {% for img in object.immagini_articolo.all %}
+                    <img src="{{ img.immagine.url }}" class="img-thumbnail mr-2 mb-2"
+                        style="width: 90px; height: 90px; object-fit: cover;">
+                {% endfor %}
+            {% endif %}
+            <button type="button" id="add-img-btn" class="btn btn-success"
+                    style="width: 90px; height: 90px; font-size: 2rem;">+</button>
+        </div>
+
+        
+
+        <!-- Pulsante per la pubblicazione dell'articolo -->
+        <button type="submit" class="btn btn-primary">
+            Pubblica
+        </button>
+    </form>
+
+
+
+    <!-- Script per la gestione del caricamento delle immagini -->
+    <script>
+        const MAX_IMG = 5;
+        let count = {{ object.immagini_articolo.count|default:0 }};  // Conta le immagini già caricate (se l'oggetto esiste) (modifica task)
+        const wrapper = document.getElementById('immagini-wrapper');
+        const addBtn = document.getElementById('add-img-btn');
+        if (count >= MAX_IMG) addBtn.style.display = 'none';
+        
+        addBtn.addEventListener('click', function() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.name = 'immagini';
+            input.accept = 'image/*';
+            input.style.display = 'none';
+
+            input.onchange = function() {
+                if (!input.files || !input.files[0]) return;
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(input.files[0]);
+                img.className = 'img-thumbnail mr-2 mb-2';
+                img.style.width = '90px';
+                img.style.height = '90px';
+                img.style.objectFit = 'cover';
+
+                wrapper.insertBefore(input, addBtn);
+                wrapper.insertBefore(img, addBtn);
+                count++;
+                if (count >= MAX_IMG) addBtn.style.display = 'none';
+            };
+            input.click();
+        });    
+    </script>
+
+
+
+    <!-- Script per ascoltare il change su #id_categoria e nasconde marca e  taglia (generato dal crispy form) -->
+    {% include "catalogo/campi_categoria_js.html" %}
+
+{% endblock %}
+
+
+
+

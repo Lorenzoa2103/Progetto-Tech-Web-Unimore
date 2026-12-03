@@ -1,0 +1,14 @@
+{% extends "basebs.html" %}
+{% block title %}
+    Elimina Articolo
+{% endblock %}
+
+{% block content %}
+    <h1>Conferma Eliminazione</h1>
+    <p>Sei sicuro di voler eliminare l'articolo "{{ articolo.titolo }}"?</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Elimina</button>
+        <a href="{% url 'catalogo:articolo_detail' articolo.pk %}" class="btn btn-secondary">Annulla</a>
+    </form>
+{% endblock  %}

@@ -1,0 +1,48 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <!-- Bootswatch 4 (Litera) + Google Font Inter + Custom CSS stile Vinted -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@4.6.2/dist/litera/bootstrap.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block head %} {% endblock %}
+
+    <title>{% block title %}Mercato C2C{% endblock %}</title>
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- 1. Navbar globale in alto (include campanella + JS/AJAX/WS notifiche) -->
+    {% include "navbar.html" %}
+
+    <!-- 2. Corpo: Sidebar fissa a sx + Contenuto della pagina a dx -->
+    <div class="d-flex flex-grow-1">
+        {% include "sidebar.html" %}
+        <main class="flex-grow-1 container py-4">
+            <!-- Messaggi di sitema usati per non far chiudere i form in "silenzio"-->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Chiudi">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            <!-- Contenuto specifico della pagina -->
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- 3. Footer globale sempre presente -->
+    {% include "footer.html" %}
+    
+
+    <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js" integrity="sha384-ZMP7rVo3mIykV+2+9J3UJ46jBk0WLaUAdn689aCwoqbBJiSnjAK/l8WvCWPIPm49" crossorigin="anonymous"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js" integrity="sha384-ChfqqxuZUCnJSK3+MXmPNIyE6ZbWh2IMqE241rYiqJxyMiZ6OW/JmZQ5stwEULTy" crossorigin="anonymous"></script>
+</body>
+</html>

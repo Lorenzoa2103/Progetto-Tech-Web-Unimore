@@ -1,0 +1,35 @@
+{% extends "basebs.html" %}
+{% load static %}
+<!-- TEMPLATE: chat/chat_list.html — Elenco di tutte le chat aperte dell'utente (anche articoli venduti) con cestino hard-delete -->
+{% block title %}Le mie Chat{% endblock %}
+{% block content %}
+    <h1 class="mb-4">Le mie Chat</h1>
+    <div class="list-group">
+        {% for c in conversazioni %}
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+                <a href="{% url 'chat:chat_stanza' c.pk %}" class="text-decoration-none text-dark flex-grow-1">
+                    <img src="{{ c.articolo.immagini_articolo.first.immagine.url }}" alt="{{ c.articolo.titolo }}" class="rounded mr-3" style="width: 50px; height: 50px; object-fit: cover;">
+                    <strong>{{ c.articolo.titolo }}</strong>
+                    {% if c.articolo.stato_annuncio != 'Disponibile' %}
+                        <span class="badge badge-secondary ml-1">{{ c.articolo.stato_annuncio }}</span>
+                    {% endif %}
+                    <div class="small text-muted">
+                        {% if c.venditore == user.profilo %}
+                            Acquirente: {{ c.acquirente }}
+                        {% else %}
+                            Venditore: {{ c.venditore }}
+                        {% endif %}
+                    </div>
+                </a>
+                <form method="post" action="{% url 'chat:elimina_chat' c.pk %}" class="mb-0 ml-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-light" title="Elimina chat">
+                        <img src="{% static 'assets/trash.svg' %}" alt="Elimina" width="18" height="18">
+                    </button>
+                </form>
+            </div>
+        {% empty %}
+            <p class="text-muted">Non hai ancora nessuna chat aperta.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

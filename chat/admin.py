@@ -1,3 +1,6 @@
 from django.contrib import admin
+from .models import Messaggio, Notifica, Conversazione
 
-# Register your models here.
+admin.site.register(Messaggio)
+admin.site.register(Notifica)
+admin.site.register(Conversazione)

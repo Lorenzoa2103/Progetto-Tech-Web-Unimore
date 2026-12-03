@@ -1,0 +1,23 @@
+<!-- Script per aggiornare i campi in base alla categoria selezionata 
+    USATO IN : 
+    - templates/catalogo/articolo_create.html
+    - templates/catalogo/articolo_list.html
+-->
+
+{{ categorie_config|json_script:"categorie-config" }}
+<script>
+    const catConfig = JSON.parse(document.getElementById('categorie-config').textContent);
+    const catSelect = document.getElementById('id_categoria');
+
+    function aggiornaCampi() {
+        const cfg = catConfig[catSelect.value] || { ha_marca: true, ha_taglia: true };
+        document.getElementById('div_id_marca').style.display = cfg.ha_marca ? '' : 'none';
+        document.getElementById('div_id_taglia').style.display = cfg.ha_taglia ? '' : 'none';
+        if (!cfg.ha_marca) document.getElementById('id_marca').value = '';
+        if (!cfg.ha_taglia) document.getElementById('id_taglia').value = '';
+    }
+    if (catSelect) {
+        catSelect.addEventListener('change', aggiornaCampi);
+        aggiornaCampi();
+    }
+</script>

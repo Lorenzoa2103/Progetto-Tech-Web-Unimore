@@ -1,0 +1,50 @@
+{% load static %}
+<!-- Sidebar -->
+<!-- Cosa fa: colonna  fissa sempre visibile a tutti a sinistra, con sole icone-bottoni -->
+<!-- Visibilità: usa is_registrati_group e is_staff_group dal **CONTEXT_PROCESSOR** (anonimi vedono solo Catalogo).-->
+
+<!-- SIDEBAR STRETTA A ICONE (fissa a sinistra, visibile a tutti) -->
+<aside class="bg-light border-right d-flex flex-column align-items-center py-3" style="width: 64px; min-height: calc(100vh - 56px); flex-shrink: 0;">
+    <!-- Catalogo (visibile a tutti, anche anonimi) -->
+    <a href="{% url 'catalogo:articolo_list' %}" class="btn btn-light mb-3 p-2" title="Catalogo">
+        <img src="{% static 'assets/catalogo.svg' %}" alt="Catalogo" width="22" height="22">
+    </a>
+
+    {% if user.is_authenticated %}
+        {% if is_registrati_group %}
+            <!-- Pubblica articolo -->
+            <a href="{% url 'catalogo:articolo_create' %}" class="btn btn-light mb-3 p-2" title="Pubblica articolo">
+                <img src="{% static 'assets/pubblica.svg' %}" alt="Pubblica articolo" width="22" height="22">
+            </a>
+            <!-- Preferiti -->
+            <a href="{% url 'catalogo:preferiti_list' %}" class="btn btn-light mb-3 p-2" title="Preferiti">
+                <img src="{% static 'assets/preferiti.svg' %}" alt="Preferiti" width="22" height="22">
+            </a>
+            <!-- Offerte -->
+            <a href="{% url 'transizioni:gestione_offerte' %}" class="btn btn-light mb-3 p-2" title="Offerte">
+                <img src="{% static 'assets/offerte.svg' %}" alt="Offerte" width="22" height="22">
+            </a>
+            <!-- Portafoglio -->
+            <a href="{% url 'utenti:portafoglio' %}" class="btn btn-light mb-3 p-2" title="Portafoglio">
+                <img src="{% static 'assets/portafoglio.svg' %}" alt="Portafoglio" width="22" height="22">
+            </a>
+        {% endif %}
+
+        {% if is_staff_group %}
+            <!-- Staff Dashboard -->
+            <a href="{% url 'transizioni:staff_dashboard' %}" class="btn btn-light mb-3 p-2" title="Staff Dashboard">
+                <img src="{% static 'assets/staff.svg' %}" alt="Staff Dashboard" width="22" height="22">
+            </a>
+        {% endif %}
+
+        <!-- Profilo (per tutti gli autenticati) -->
+        <a href="{% url 'utenti:profilo' %}" class="btn btn-light mb-3 p-2" title="Profilo">
+            <img src="{% static 'assets/profilo.svg' %}" alt="Profilo" width="22" height="22">
+        </a>
+
+        <!-- Chat -->
+        <a href="{% url 'chat:chat_list' %}" class="btn btn-light mb-3 p-2" title="Le mie Chat">
+            <img src="{% static 'assets/chat.svg' %}" alt="Chat" width="22" height="22">
+        </a>
+    {% endif %}
+</aside>

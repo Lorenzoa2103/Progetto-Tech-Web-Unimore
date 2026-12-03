@@ -1,0 +1,71 @@
+{% extends "basebs.html" %}
+<!--
+    TEMPLATE: home.html
+    SCOPO: Landing page iniziale con Hero banner, CTA verso il catalogo e sezione guida
+           testuale riepilogativa delle funzionalità del sito (utile per la presentazione d'esame).
+    VISTA ASSOCIATA: Progetto.views.home (URL: 'home')
+-->
+
+{% block title %}Home — Mercato C2C{% endblock %}
+
+{% block content %}
+    <!-- Hero Banner -->
+    <div class="jumbotron bg-white border rounded shadow-sm text-center py-5 my-4">
+        <h1 class="display-4 font-weight-bold mb-3">
+            Dai una seconda vita ai tuoi oggetti
+        </h1>
+        <p class="lead text-muted mb-4">
+            {% if user.is_authenticated %}
+                Bentornato, <strong>{{ user.username }}</strong>! Acquista, vendi e tratta in tempo reale.
+            {% else %}
+                Il marketplace tra privati semplice e veloce: compra l'usato garantito o vendi ciò che non usi più.
+            {% endif %}
+        </p>
+
+        <a href="{% url 'catalogo:articolo_list' %}" class="btn btn-primary btn-lg">
+            Esplora il catalogo
+        </a>
+    </div>
+
+    <!-- Sezione Guida: panoramica testuale delle funzionalità del sito -->
+    <section class="my-5">
+        <h3 class="mb-4 text-center">Come funziona il Marketplace</h3>
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">Catalogo, Ricerca e Preferiti</h5>
+                        <p class="card-text text-muted small">
+                            Sfoglia gli annunci con filtri dinamici per categoria, marca, taglia, stato di usura, fascia di prezzo e ordinamento.
+                            La barra di ricerca integra l'autocompletamento AJAX e ogni utente registrato può salvare articoli nei preferiti in tempo reale.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">Pubblicazione, Offerte e Chat Live</h5>
+                        <p class="card-text text-muted small">
+                            Gli utenti registrati possono pubblicare annunci con fino a 5 immagini, inviare offerte al ribasso e gestirle dalla sezione dedicata.
+                            Ogni articolo dispone di una chat in tempo reale (ASGI / WebSocket) e di notifiche push persistenti tramite campanella in navbar.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">Portafoglio, Escrow, Resi e Staff</h5>
+                        <p class="card-text text-muted small">
+                            Ogni utente ha un portafoglio ricaricabile: all'acquisto l'importo viene scalato e accreditato al venditore alla conferma di ricezione.
+                            Completata la transazione è possibile lasciare recensioni reciproche o richiedere un reso entro 14 giorni, gestito dal gruppo Staff.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}
