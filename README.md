@@ -65,3 +65,8 @@ Il progetto adotta un'architettura **ibrida ASGI** basata su **Daphne** (`daphne
 - Il traffico **WebSocket** (`ws/chat/<conversazione_pk>/` e `ws/notifiche/`) è gestito in modo asincrono tramite `AsyncWebsocketConsumer` (`ChatConsumer` e `NotificheConsumer`).
 - Per la comunicazione tra viste sincrone e consumer WebSocket è configurato **`channels.layers.InMemoryChannelLayer`** in `Progetto/settings.py`: questa scelta non richiede l'installazione né l'avvio di un server Redis esterno in ambiente locale/d'esame (in un eventuale deploy multi-processo in produzione andrebbe sostituito con `channels_redis.core.RedisChannelLayer`).
 
+
+
+# Utilizzo - Funzioni:
+
+## Utente
