@@ -1,6 +1,28 @@
 # Progetto
 Progetto d'Esame di Tecnologie Web - mercato c2c
 
+
+
+
+
+# Installazione e Avvio
+
+## Dipendenze 
+installare le dipendenze del progetto tramite pip:
+
+1. creare il pipenv
+```shell
+pipenv install 
+```
+2. installare le dipendenze dal pipfile
+```shell
+pipenv sync
+```
+
+
+
+## DEMO: initcmds.py
+
 Se si vuole formattare il DB o se è il primo avvio: 
 
 ```shell
@@ -19,7 +41,6 @@ python manage.py runserver
 ```
 
 
-# DEMO: initcmds.py
 Lanciando lo script si è popolato il DB con utenti, articoli e transazioni di esempio. Gli utenti creati sono:
 - **staff_member** (gruppo staff)
 - **Mario** (gruppo registrati)
@@ -33,3 +54,11 @@ Mario e pietro hanno articoli in vendita e uno storico di transazione e chat avv
 Se non erano presenti al momento dello script, potrebbe creare errori perchè ogni articolo deve avere minimo un immagine associata.
 static/ è sul git
 *
+
+
+## unit test 
+creati 3 black-box su OffertaForm + 3 su viste con Client in transizioni/tests.py
+Per eseguire gli unit test:
+```shell
+python manage.py test transizioni.tests
+```
