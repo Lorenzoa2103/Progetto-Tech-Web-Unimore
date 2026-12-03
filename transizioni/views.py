@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -6,6 +7,7 @@ from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.generic import CreateView, ListView
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib import messages
 
 from catalogo.models import Articolo
 from catalogo.views import GroupRequiredMixin
@@ -21,7 +23,8 @@ from .forms import OffertaForm, RecensioneForm, RichiestaResoForm
 def acquista_articolo(request, articolo_pk):
     articolo = get_object_or_404(Articolo, pk=articolo_pk)
     if articolo.stato_annuncio != 'Disponibile' or articolo.venditore == request.user.profilo:
-        raise RuntimeError("RunTimeError: articolo non disponibile o acquirente == venditore") 
+        messages.error(request, "Articolo non acquistabile.") 
+        return redirect('catalogo:articolo_detail', pk=articolo.pk) 
 
     offerta_accettata = Offerta.objects.filter(articolo = articolo, acquirente = request.user.profilo, stato='accettata').first()
     if(offerta_accettata):
@@ -33,10 +36,11 @@ def acquista_articolo(request, articolo_pk):
     profilo = request.user.profilo
     if profilo.credito < prezzo_finale:
         invia_notifica(
-        request.user.id,
-        f"Saldo insufficiente ({profilo.credito}€) per acquistare '{articolo.titolo}' ({prezzo_finale}€). Ricarica il portafoglio!",
-        url=reverse_lazy('utenti:portafoglio')
+            request.user.id,
+            f"Saldo insufficiente ({profilo.credito}€) per acquistare '{articolo.titolo}' ({prezzo_finale}€). Ricarica il portafoglio!",
+            url=reverse_lazy('utenti:portafoglio')
         )
+        messages.error(request, "Saldo insufficiente! Ricarica il portafoglio.")
         return redirect('utenti:portafoglio')
     profilo.credito -= prezzo_finale
     profilo.save()
@@ -67,6 +71,7 @@ def acquista_articolo(request, articolo_pk):
     
     articolo.stato_annuncio = 'Venduto'
     articolo.save()
+    messages.success(request, f"Acquisto completato per {prezzo_finale} €!")
     return redirect('utenti:profilo')
 
 
@@ -74,13 +79,25 @@ def acquista_articolo(request, articolo_pk):
 @login_required
 @user_passes_test(lambda u: u.groups.filter(name='Registrati').exists())
 def conferma_spedizione(request, transazione_pk):
+    if request.method != 'POST':
+        messages.error(request, "Metodo non consentito. Utilizzare POST per confermare la spedizione.")
+        return redirect('utenti:profilo')
+    
     transazione = get_object_or_404(Transazione, pk=transazione_pk)
 
     if transazione.venditore != request.user.profilo or transazione.stato != 'approvato':
-        raise RuntimeError("RunTimeError: transazione != approvata o accesso negato ") 
+        messages.error(request, "Transazione non approvata o accesso negato.")
+        return redirect('utenti:profilo')
 
-    cod = request.POST.get('codice_tracciamento')
-    peso = request.POST.get('peso')
+    cod = request.POST.get('codice_tracciamento').strip()
+    try: 
+        peso = Decimal(request.POST.get('peso'))
+    except InvalidOperation:
+        peso = Decimal('0')
+
+    if not cod or peso <= 0:
+        messages.error(request, "Codice tracciamento o peso non validi.")
+        return redirect('utenti:profilo')
 
     Pacco.objects.create(
         transazione=transazione,
@@ -91,8 +108,8 @@ def conferma_spedizione(request, transazione_pk):
     transazione.save()
 
     crea_messaggio_sistema(transazione.articolo, transazione.acquirente, 
-                           "Ricezione confermata dall'acquirente. Transazione completata.")
-
+                           f"Pacco spedito dal venditore (tracking: {cod}).")
+    messages.success(request, "Spedizione confermata!")
     return redirect('utenti:profilo')
 
 
@@ -103,8 +120,9 @@ def conferma_ricezione(request, transazione_pk):
     transazione = get_object_or_404(Transazione, pk=transazione_pk)
 
     if transazione.acquirente != request.user.profilo or transazione.stato != 'spedito':
-        raise RuntimeError("RunTimeError: transazione != spedita o accesso negato ") 
-    
+        messages.error(request, "Transazione non spedita o accesso negato.")
+        return redirect('utenti:profilo')
+
     transazione.stato = 'ricevuto'
     transazione.data_ora_ricezione = timezone.now()
     transazione.save()
@@ -114,7 +132,8 @@ def conferma_ricezione(request, transazione_pk):
     venditore.credito += transazione.prezzo_finale
     venditore.save()
 
-    crea_messaggio_sistema(transazione.articolo, transazione.acquirente,"Ricezione confermata dall'acquirente. Transazione completata.")
+    crea_messaggio_sistema(transazione.articolo, transazione.acquirente,"Ricezione confermata dall'acquirente. Transazione completata.") #mess nella chat
+    messages.success(request, "Ricezione confermata! Credito accreditato al venditore.") #mess di successo 
     return redirect('utenti:profilo')
 
 
@@ -133,11 +152,13 @@ class RecensioneCreateView(LoginRequiredMixin, GroupRequiredMixin, CreateView):
 
         if transazione.stato == 'ricevuto':
             if self.request.user.profilo != transazione.acquirente and self.request.user.profilo != transazione.venditore:
-                raise RuntimeError("RunTimeError: accesso negato. L'utente non è coinvolto nella transazione.")
+                messages.error(self.request, "Non puoi lasciare una recensione per questa transazione.")
+                return redirect('utenti:profilo')
 
             #se è gia stata lasciata una recensione, non si può lasciare un'altra recensione
             if Recensione.objects.filter(transazione=transazione, autore=self.request.user.profilo).exists():
-                raise RuntimeError("RunTimeError: recensione già lasciata. Non è possibile lasciare un'altra recensione.")
+                messages.error(self.request, "Hai già lasciato una recensione per questa transazione.")
+                return redirect('utenti:profilo')
         
 
 
@@ -151,7 +172,8 @@ class RecensioneCreateView(LoginRequiredMixin, GroupRequiredMixin, CreateView):
 
             form.instance.transazione = transazione
         else:
-            raise RuntimeError("RunTimeError: la transazione non è stata completata. Non è possibile lasciare una recensione.")
+            messages.error(self.request, "Non puoi lasciare una recensione per questa transazione.")
+            return redirect('utenti:profilo')
         return super().form_valid(form)
 
 
@@ -170,15 +192,19 @@ class RichiestaResoCreateView(LoginRequiredMixin, GroupRequiredMixin, CreateView
         if (transazione.acquirente == self.request.user.profilo 
             and transazione.stato == 'ricevuto' 
             and transazione.data_ora_ricezione 
-            and timezone.now() <= transazione.data_ora_ricezione + timedelta(days=14)):
+            and timezone.now() <= transazione.data_ora_ricezione + timedelta(days=14)
+            and not transazione.richiesta_reso.exists()):  # Controlla se esiste già una richiesta di reso per questa transazione
 
             form.instance.transazione = transazione
             pacco = getattr(transazione, 'pacco', None)
             if pacco:
                 form.instance.pacco = pacco
             else:
-                raise RuntimeError("RunTimeError: non è possibile richiedere il reso. Nessun pacco associato alla transazione.")
-        else: raise RuntimeError("RunTimeError: non è possibile richiedere il reso in questo momento.")
+                messages.error(self.request, "Non è possibile richiedere il reso. Nessun pacco associato alla transazione.")
+                return redirect('utenti:profilo')
+        else: 
+            messages.error(self.request, "Non è possibile richiedere il reso in questo momento.")
+            return redirect('utenti:profilo')
 
         response = super().form_valid(form)
         crea_messaggio_sistema(
@@ -223,9 +249,11 @@ def staff_aggiorna_stato(request, transazione_pk):
             transazione.save()
             return redirect('transizioni:staff_dashboard')
         else:
-            raise ValueError("Valore di stato non valido. Deve essere 'reso_approvato' o 'reso_rifiutato'.")
+            messages.error(request, "Stato non valido. Utilizzare uno stato consentito.")
+            return redirect('transizioni:staff_dashboard')
     else:
-        raise ValueError("Metodo non consentito. Utilizzare POST per aggiornare lo stato della transazione.")
+        messages.error(request, "Metodo non consentito. Utilizzare POST per aggiornare lo stato.")
+        return redirect('transizioni:staff_dashboard')
 
 
 @login_required
@@ -236,7 +264,8 @@ def staff_gestisci_reso(request, reso_pk):
     if request.method == 'POST':
         decisione = request.POST.get('valutazione_staff')
         if decisione not in ('approvata', 'rifiutata'):
-            raise RuntimeError("Runtimerror: decisione staff invalida")
+            messages.error(request, "Decisione dello staff non valida.")
+            return redirect('transizioni:staff_dashboard')
         reso.valutazione_staff = decisione
         reso.save()
 
@@ -260,6 +289,8 @@ def staff_gestisci_reso(request, reso_pk):
             
             
             trans.delete() #rimuove la transazione dal db
+            messages.success(request, "Richiesta di reso approvata e transazione annullata. Credito rimborsato all'acquirente.")
+
         return redirect('transizioni:staff_dashboard')
 
 
@@ -270,7 +301,8 @@ def invia_offerta(request, articolo_pk):
     articolo = get_object_or_404(Articolo, pk=articolo_pk)
     if request.method == 'POST':
         if articolo.stato_annuncio != 'Disponibile' or request.user.profilo == articolo.venditore:
-            raise RuntimeError("RunTimeError: articolo non disponibile o acquirente == venditore")
+            messages.error(request, "Articolo non disponibile o acquirente == venditore")
+            return redirect('catalogo:articolo_detail', pk=articolo.pk)
 
         form = OffertaForm(articolo, request.POST)
         if form.is_valid():
@@ -285,9 +317,13 @@ def invia_offerta(request, articolo_pk):
 
 
             invia_notifica(articolo.venditore.user.id, f"Nuova offerta per l'articolo '{articolo.titolo}' da {request.user.username}: {form.cleaned_data['prezzo_offerta']}€", url=reverse_lazy('catalogo:articolo_detail', kwargs={'pk': articolo.pk}))
+        else:
+            messages.error(request, "Offerta non valida: inserisci un prezzo > 0 e inferiore al prezzo dell'articolo.")
+            
         return redirect('catalogo:articolo_detail', pk=articolo.pk)
     else:
-        raise ValueError("Metodo non consentito. Utilizzare POST per inviare un'offerta.")
+        messages.error(request, "Metodo non consentito. Utilizzare POST per inviare un'offerta.")
+        return redirect('catalogo:articolo_detail', pk=articolo.pk)
 
 
 
@@ -297,12 +333,14 @@ def gestisci_offerta(request, offerta_pk):
     offerta = get_object_or_404(Offerta, pk=offerta_pk)
     if request.method == 'POST':
         if offerta.articolo.venditore != request.user.profilo or offerta.articolo.stato_annuncio != 'Disponibile':
-            raise RuntimeError("RunTimeError: articolo non disponibile o acquirente == venditore")
-
+            messages.error(request, "Accesso negato o articolo non disponibile.")
+            return redirect('catalogo:articolo_detail', pk=offerta.articolo.pk)
+        
         azione = request.POST.get('azione')
         if azione == 'accettata':
             # se esiste già un'offerta accettata per lo stesso articolo, redirecta l'utente alla pagina dell'articolo senza accettare l'offerta
             if Offerta.objects.filter(articolo=offerta.articolo, stato='accettata').exists():
+                messages.warning(request, "Esiste già un'offerta accettata per questo articolo.")
                 return redirect('catalogo:articolo_detail', pk=offerta.articolo.pk)
 
             #accetta l'offerta e setta tutte le altre a "rifiutata"

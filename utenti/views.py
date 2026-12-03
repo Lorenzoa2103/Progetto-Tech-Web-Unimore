@@ -1,7 +1,8 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.shortcuts import  redirect, render
 from django.db.models import Avg, Count
+from django.contrib import messages
 from django.contrib.auth import login, logout, get_user_model
 from django.contrib.auth.decorators import user_passes_test, login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -37,6 +38,8 @@ class RegisterView(CreateView):
         gruppo, _ = Group.objects.get_or_create(name='Registrati') # "_" è un placeholder per il secondo valore restituito da get_or_create, ovvero può essere ignorato se non necessario
         self.object.groups.add(gruppo)
         login(self.request, self.object)
+
+        messages.success(self.request, "Registrazione completata! Benvenuto.") #messaggio di successo del form di registrazione
         return response
 
 
@@ -98,6 +101,11 @@ class ProfiloUpdateView(LoginRequiredMixin, UpdateView):
     def get_object(self):
         return self.request.user.profilo
 
+    # messaggio di successo del form di aggiornamento profilo
+    def form_valid(self, form):
+        messages.success(self.request, "Profilo aggiornato con successo.")
+        return super().form_valid(form)
+
 
 
 class ProfiloDeleteView(LoginRequiredMixin, DeleteView):
@@ -121,10 +129,16 @@ def portafoglio(request):
     View per aggiungere credito (se POST) o visualizzare il portafoglio dell'utente (se GET).
     """
     if request.method == 'POST':
-        importo = Decimal(request.POST.get('importo', '0.00')) #legge importo (convertito da str a decimale) oppure 0.00 se non presente
+        try:
+            importo = Decimal(request.POST.get('importo', '0.00')) #legge importo (convertito da str a decimale) oppure 0.00 se non presente
+        except InvalidOperation:
+            importo = Decimal('0')
         if importo > 0:
             request.user.profilo.credito += importo
             request.user.profilo.save()
+            messages.success(request, f"Hai ricaricato {importo} € nel portafoglio.") # messaggio di successo del form di ricarica portafoglio
+        else:
+            messages.error(request, "Inserisci un importo valido maggiore di 0.")
         return redirect('utenti:portafoglio')
 
     if request.method == 'GET':

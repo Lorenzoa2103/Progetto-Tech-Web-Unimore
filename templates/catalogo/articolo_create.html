@@ -3,11 +3,11 @@
 {% load crispy_forms_tags %}
 
 {% block header %}
-    <h1>Pubblica Articolo</h1>
+    
 {% endblock %}
 
 {% block content %}
-    
+    <h1>Pubblica Articolo</h1>
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form|crispy }} <!-- Utilizzo di crispy_forms per il rendering del form con Bootstrap -->
@@ -30,7 +30,7 @@
         
 
         <!-- Pulsante per la pubblicazione dell'articolo -->
-        <button type="submit" style="background-color: #007bff; color: white; border: none; padding: 10px 20px; text-align: center; text-decoration: none; display: inline-block; font-size: 16px; margin: 4px 2px; cursor: pointer;">
+        <button type="submit" class="btn btn-primary">
             Pubblica
         </button>
     </form>

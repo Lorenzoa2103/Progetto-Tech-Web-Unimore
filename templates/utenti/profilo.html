@@ -4,11 +4,11 @@
 
 
 {% block header %}
-    <h1>Profilo</h1>
+    
 {% endblock %}
 
 {% block content %}
-    
+    <h1>{{ user.username }}</h1>
     <div class="d-flex align-items-center mb-1" >
         <!-- Informazioni del profilo utente + bottoni modifica profilo - pubblica articolo - visualizza preferiti -->
         <div>
@@ -22,7 +22,6 @@
             {% else %}
                 <p>Nessuna foto di profilo disponibile.</p>
             {% endif %}
-            <p>{{ user.username }}</p>
             <p>Bio: {{ object.bio }}</p>
             
 

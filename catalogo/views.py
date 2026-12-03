@@ -8,6 +8,7 @@ from django.views.generic.edit import CreateView, UpdateView, DeleteView
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib import messages
 
 from catalogo.forms import ArticoloForm, RicercaArticoliForm
 from catalogo.models import Articolo, immaginiArticolo, Categoria
@@ -91,6 +92,8 @@ class ArticoloCreateView(LoginRequiredMixin, GroupRequiredMixin, CreateView):
         response = super().form_valid(form)
         for img in immagini[:5]:
             immaginiArticolo.objects.create(articolo=self.object, immagine=img)
+
+        messages.success(self.request, "Articolo pubblicato con successo!") #messaggio di successo del form di creazione articolo
         return response
 
     def get_context_data(self, **kwargs):
@@ -142,6 +145,8 @@ class ArticoloUpdateView(LoginRequiredMixin, GroupRequiredMixin, UpdateView):
                 invia_notifica(user_id=profilo.user.id, 
                                testo=f"Il prezzo dell'articolo '{self.object.titolo}' è cambiato da {vecchio_prezzo}€ a {self.object.prezzo}€.",
                                url=reverse('catalogo:articolo_detail', kwargs={'pk': self.object.pk}))
+
+        messages.success(self.request, "Articolo aggiornato con successo!") #messaggio di successo del form di aggiornamento articolo
         return response
 
         
@@ -162,6 +167,11 @@ class ArticoloDeleteView(LoginRequiredMixin, GroupRequiredMixin, DeleteView):
     def get_queryset(self):
         return Articolo.objects.filter(venditore=self.request.user.profilo)
 
+    # messaggio di successo del form di eliminazione articolo
+    def form_valid(self, form):
+        messages.success(self.request, "Articolo eliminato.")
+        return super().form_valid(form)
+
 
 
 class ArticoloListUtenteView(LoginRequiredMixin, GroupRequiredMixin, ListView):
@@ -170,12 +180,14 @@ class ArticoloListUtenteView(LoginRequiredMixin, GroupRequiredMixin, ListView):
     context_object_name = 'articoli'
 
     def get_queryset(self):
-        return Articolo.objects.filter(venditore=self.request.user.profilo).prefetch_related('immagini_articolo')
+        return Articolo.objects.filter(venditore=self.request.user.profilo).prefetch_related('immagini_articolo').order_by('-data_pubblicazione')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['solo_miei'] = True
         return context
+    
+    
 
 
 
@@ -186,7 +198,11 @@ class ArticoloListView(ListView):
 
     #setter per il numero di articoli per pagina (input user:)
     def get_paginate_by(self, queryset):
-        return int(self.request.GET.get('paginate_by', 10))
+        try:
+            val = int(self.request.GET.get('paginate_by', 10))
+            return val if val > 0 else 10
+        except (TypeError, ValueError): # se l'input non è un numero valido, ritorno il default
+            return 10
 
 
     def get_context_data(self, **kwargs):

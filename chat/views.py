@@ -2,6 +2,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import JsonResponse,  HttpResponseForbidden
+from django.contrib import messages
 
 from catalogo.models import Articolo
 from chat.models import  Conversazione, Messaggio, Notifica
@@ -56,6 +57,7 @@ def elimina_chat(request, conversazione_pk):
         conv = get_object_or_404(Conversazione, pk=conversazione_pk)
         if request.user.profilo in (conv.acquirente, conv.venditore):
             conv.delete()
+            messages.info(request, "Chat eliminata.") 
     return redirect('chat:chat_list')
 
 

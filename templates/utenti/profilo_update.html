@@ -1,4 +1,5 @@
 {% extends "basebs.html" %}
+{% load crispy_forms_tags %}
 
 {% block title %}Modifica Profilo{% endblock %}
 
@@ -6,9 +7,10 @@
     <h1>Modifica Profilo</h1>
     <form method="post" enctype="multipart/form-data"> 
         {% csrf_token %}
-        {{ form.as_ul }}
-        <button type="submit">Salva</button>
+        {{ form|crispy }}
+        <button type="submit" class="btn btn-primary">Salva</button>
+        <a href="{% url 'utenti:profilo' %}" class="btn btn-outline-secondary ml-2">Annulla</a>
     </form>
-    <button><a href="{% url 'utenti:profilo' %}">Annulla</a></button>
+    
 {% endblock %}
 
